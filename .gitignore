@@ -1,0 +1,9 @@
+out/
+work/
+*.apk
+*.jar
+*.tail
+*.zip
+result
+result-*
+.direnv/

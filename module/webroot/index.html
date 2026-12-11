@@ -1,0 +1,2331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>S25 Ultra Tweaks</title>
+<link rel="stylesheet" href="/internal/insets.css">
+<link rel="stylesheet" href="/internal/colors.css" id="ksu-colors">
+<style>
+@font-face {
+  font-family: "Google Sans Flex"; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url("fonts/GoogleSansFlex.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Material Symbols Rounded"; font-style: normal; font-weight: 400; font-display: block;
+  src: url("fonts/MaterialSymbolsRounded.woff2") format("woff2");
+}
+:root {
+  --md-sys-color-primary: #0855d2; --md-sys-color-on-primary: #ffffff; --md-sys-color-primary-container: #dae2ff; --md-sys-color-on-primary-container: #003fa3;
+  --md-sys-color-secondary: #585e71; --md-sys-color-on-secondary: #ffffff; --md-sys-color-secondary-container: #dde2f9; --md-sys-color-on-secondary-container: #414659;
+  --md-sys-color-tertiary: #735471; --md-sys-color-on-tertiary: #ffffff; --md-sys-color-tertiary-container: #fed6f9; --md-sys-color-on-tertiary-container: #5a3d58;
+  --md-sys-color-error: #ba1a1a; --md-sys-color-on-error: #ffffff; --md-sys-color-error-container: #ffdad6; --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-success: #1b6b45; --md-sys-color-on-success: #ffffff; --md-sys-color-success-container: #a5f3c2; --md-sys-color-on-success-container: #005230;
+  --md-sys-color-warning: #8f4e00; --md-sys-color-on-warning: #ffffff; --md-sys-color-warning-container: #ffdcc1; --md-sys-color-on-warning-container: #6c3a00;
+  --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #faf8ff; --md-sys-color-on-surface: #1a1b20;
+  --md-sys-color-on-surface-variant: #45464f; --md-sys-color-surface-dim: #dad9e0; --md-sys-color-surface-bright: #faf8ff; --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f3fa; --md-sys-color-surface-container: #eeedf4; --md-sys-color-surface-container-high: #e8e7ef; --md-sys-color-surface-container-highest: #e3e2e9;
+  --md-sys-color-outline: #757680; --md-sys-color-outline-variant: #c5c6d0; --md-sys-color-inverse-surface: #2f3036; --md-sys-color-inverse-on-surface: #f1f0f7;
+  --md-sys-color-inverse-primary: #b3c5ff; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+  --shape-xs: 4px; --shape-sm: 8px; --shape-md: 12px; --shape-lg: 16px; --shape-lg-up: 20px;
+  --shape-xl: 28px; --shape-xl-up: 32px; --shape-xxl: 48px; --shape-full: 9999px;
+  --spring-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9); --spring-fast-d: 350ms;
+  --spring: cubic-bezier(0.38, 1.21, 0.22, 1); --spring-d: 500ms;
+  --spring-slow: cubic-bezier(0.39, 1.29, 0.35, 0.98); --spring-slow-d: 650ms;
+  --effects: cubic-bezier(0.34, 0.8, 0.34, 1); --effects-d: 200ms;
+  --emph: cubic-bezier(0.2, 0, 0, 1); --emph-in: cubic-bezier(0.05, 0.7, 0.1, 1); --emph-out: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --font: "Google Sans Flex", "Google Sans", Roboto, system-ui, sans-serif;
+  --mono: ui-monospace, "Roboto Mono", "SF Mono", Menlo, monospace;
+  --ok: var(--md-sys-color-success); --warn: var(--md-sys-color-warning); --err: var(--md-sys-color-error);
+  --elev-1: 0 1px 2px rgb(0 0 0 / .18), 0 1px 3px 1px rgb(0 0 0 / .1);
+  --elev-3: 0 1px 3px rgb(0 0 0 / .18), 0 4px 8px 3px rgb(0 0 0 / .1);
+  --tray-h: 0px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --md-sys-color-primary: #b3c5ff; --md-sys-color-on-primary: #002b75; --md-sys-color-primary-container: #003fa3; --md-sys-color-on-primary-container: #dae2ff;
+    --md-sys-color-secondary: #c0c6dd; --md-sys-color-on-secondary: #2a3042; --md-sys-color-secondary-container: #414659; --md-sys-color-on-secondary-container: #dde2f9;
+    --md-sys-color-tertiary: #e1bbdc; --md-sys-color-on-tertiary: #422741; --md-sys-color-tertiary-container: #5a3d58; --md-sys-color-on-tertiary-container: #fed6f9;
+    --md-sys-color-error: #ffb4ab; --md-sys-color-on-error: #690004; --md-sys-color-error-container: #93000a; --md-sys-color-on-error-container: #ffdad6;
+    --md-sys-color-success: #8ad7a7; --md-sys-color-on-success: #003920; --md-sys-color-success-container: #005230; --md-sys-color-on-success-container: #a5f3c2;
+    --md-sys-color-warning: #ffb779; --md-sys-color-on-warning: #4c2700; --md-sys-color-warning-container: #6c3a00; --md-sys-color-on-warning-container: #ffdcc1;
+    --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #121318; --md-sys-color-on-surface: #e3e2e9;
+    --md-sys-color-on-surface-variant: #c5c6d0; --md-sys-color-surface-dim: #121318; --md-sys-color-surface-bright: #38393f; --md-sys-color-surface-container-lowest: #0d0e13;
+    --md-sys-color-surface-container-low: #1a1b20; --md-sys-color-surface-container: #1e1f25; --md-sys-color-surface-container-high: #292a2f; --md-sys-color-surface-container-highest: #33343a;
+    --md-sys-color-outline: #8f909a; --md-sys-color-outline-variant: #45464f; --md-sys-color-inverse-surface: #e3e2e9; --md-sys-color-inverse-on-surface: #2f3036;
+    --md-sys-color-inverse-primary: #0855d2; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --md-sys-color-primary: #b3c5ff; --md-sys-color-on-primary: #002b75; --md-sys-color-primary-container: #003fa3; --md-sys-color-on-primary-container: #dae2ff;
+  --md-sys-color-secondary: #c0c6dd; --md-sys-color-on-secondary: #2a3042; --md-sys-color-secondary-container: #414659; --md-sys-color-on-secondary-container: #dde2f9;
+  --md-sys-color-tertiary: #e1bbdc; --md-sys-color-on-tertiary: #422741; --md-sys-color-tertiary-container: #5a3d58; --md-sys-color-on-tertiary-container: #fed6f9;
+  --md-sys-color-error: #ffb4ab; --md-sys-color-on-error: #690004; --md-sys-color-error-container: #93000a; --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-success: #8ad7a7; --md-sys-color-on-success: #003920; --md-sys-color-success-container: #005230; --md-sys-color-on-success-container: #a5f3c2;
+  --md-sys-color-warning: #ffb779; --md-sys-color-on-warning: #4c2700; --md-sys-color-warning-container: #6c3a00; --md-sys-color-on-warning-container: #ffdcc1;
+  --md-sys-color-primary-fixed-dim: #b3c5ff; --md-sys-color-tertiary-fixed-dim: #e1bbdc; --md-sys-color-surface: #121318; --md-sys-color-on-surface: #e3e2e9;
+  --md-sys-color-on-surface-variant: #c5c6d0; --md-sys-color-surface-dim: #121318; --md-sys-color-surface-bright: #38393f; --md-sys-color-surface-container-lowest: #0d0e13;
+  --md-sys-color-surface-container-low: #1a1b20; --md-sys-color-surface-container: #1e1f25; --md-sys-color-surface-container-high: #292a2f; --md-sys-color-surface-container-highest: #33343a;
+  --md-sys-color-outline: #8f909a; --md-sys-color-outline-variant: #45464f; --md-sys-color-inverse-surface: #e3e2e9; --md-sys-color-inverse-on-surface: #2f3036;
+  --md-sys-color-inverse-primary: #0855d2; --md-sys-color-scrim: #000000; --md-sys-color-shadow: #000000;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--md-sys-color-surface); }
+html { scroll-padding-bottom: calc(var(--tray-h) + 16px); scroll-padding-top: calc(72px + var(--inset-top)); }
+body {
+  margin: 0; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface);
+  font: 400 16px/24px var(--font); letter-spacing: .01em; font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+.wrap {
+  max-width: 560px; margin: 0 auto; overflow-x: clip;
+  padding: var(--inset-top) max(16px, var(--inset-right)) calc(32px + var(--inset-bottom)) max(16px, var(--inset-left));
+}
+main.wrap-main { padding-bottom: calc(var(--tray-h) + 32px); min-width: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.muted { color: var(--md-sys-color-on-surface-variant); }
+.small { font-size: 14px; line-height: 20px; letter-spacing: .015em; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sym {
+  font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 24px; line-height: 1;
+  letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; direction: ltr;
+  font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; user-select: none; flex: none;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+.sym.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+
+.appbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 15; pointer-events: none;
+  padding: var(--inset-top) max(16px, var(--inset-right)) 0 max(16px, var(--inset-left));
+  background: transparent; transition: background-color var(--effects-d) var(--effects);
+}
+.appbar-in { max-width: 560px; margin: 0 auto; height: 64px; display: flex; align-items: center; padding: 0 8px; }
+.appbar-title { font-size: 22px; line-height: 28px; font-weight: 500; opacity: 0; transform: translateY(8px);
+  transition: opacity var(--effects-d) var(--effects), transform var(--spring-fast-d) var(--spring-fast); }
+.appbar.on { background: var(--md-sys-color-surface-container); }
+.appbar.on .appbar-title { opacity: 1; transform: none; }
+body.applying .appbar { display: none; }
+
+.title-area { min-height: auto; display: flex; flex-direction: column; justify-content: flex-end; padding: 36px 4px 16px; }
+.title-area h1 {
+  font-size: clamp(30px, 8.2vw, 40px); line-height: 1.12; font-weight: 500; margin: 0; letter-spacing: -.01em; text-wrap: balance;
+  font-variation-settings: "ROND" 100;
+}
+.title-area .sub { margin: 8px 0 0; font-size: 15px; line-height: 22px; color: var(--md-sys-color-on-surface-variant); }
+.title-area .sub strong { color: var(--md-sys-color-primary); font-weight: 600; }
+.title-area .phone { margin: 6px 0 0; font-size: 12px; line-height: 16px; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); overflow-wrap: anywhere; display: flex; gap: 6px; align-items: flex-start; }
+.title-area .phone .sym { font-size: 16px; }
+.title-area .phone:has(#phone:empty) { display: none; }
+
+.search { position: relative; display: block; margin-bottom: 12px; }
+.search input {
+  width: 100%; height: 56px; border: 0; background: var(--md-sys-color-surface-container-high); border-radius: var(--shape-full);
+  padding: 0 20px 0 56px; font-size: 16px; -webkit-appearance: none; appearance: none; color: var(--md-sys-color-on-surface);
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects);
+}
+.search input:focus { outline: none; background: var(--md-sys-color-surface-container-highest); border-radius: var(--shape-xl); }
+.search input::placeholder { color: var(--md-sys-color-on-surface-variant); }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.search .sym { position: absolute; left: 18px; top: 16px; color: var(--md-sys-color-on-surface-variant); pointer-events: none; }
+
+.cat-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 0 8px; padding: 4px 0; }
+.cat-chips::-webkit-scrollbar { display: none; }
+.bundles { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; align-items: center; margin: 0 0 16px; padding: 2px 0 6px; }
+.bundles::-webkit-scrollbar { display: none; }
+.bundles-label { flex: none; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); margin-right: 2px; }
+.fchip {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px;
+  border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--shape-sm); background: transparent;
+  color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; cursor: pointer;
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects), padding var(--spring-fast-d) var(--spring-fast);
+}
+.fchip::before { content: ""; position: absolute; inset: -8px 0; }
+.fchip .sym { font-size: 18px; width: 0; overflow: hidden; margin-left: -8px; transition: width var(--spring-fast-d) var(--spring-fast), margin var(--spring-fast-d) var(--spring-fast); }
+.fchip[aria-pressed="true"] { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; padding-left: 8px; }
+.fchip[aria-pressed="true"] .sym { width: 18px; margin-left: 0; }
+.fchip:active { border-radius: var(--shape-lg); }
+.fchip:disabled { opacity: .38; cursor: default; }
+
+.btn {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; border: 0; border-radius: var(--shape-full); padding: 0 24px; cursor: pointer; text-align: center;
+  font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .01em;
+  background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  transition: border-radius var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects), transform var(--spring-fast-d) var(--spring-fast);
+}
+.btn::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity var(--effects-d) var(--effects); pointer-events: none; }
+.btn:hover::after { opacity: .08; }
+.btn:active::after { opacity: .12; }
+.btn:active { border-radius: var(--shape-md); }
+.btn:disabled { cursor: default; background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent); color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.btn:disabled::after { display: none; }
+.btn .sym { font-size: 20px; }
+.btn.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+.btn.ghost, .btn.quiet { background: transparent; color: var(--md-sys-color-primary); padding-inline: 16px; }
+.btn.danger { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.btn.danger-fill { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.btn.block { display: flex; width: 100%; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.starter {
+  background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--shape-xl); padding: 20px; margin-bottom: 28px; display: grid; gap: 12px;
+}
+.starter-head { display: flex; gap: 12px; align-items: center; }
+.starter-head .sym { font-size: 28px; }
+.starter h2 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; }
+.starter p { margin: 0; font-size: 14px; line-height: 20px; }
+.starter .btn.primary { background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
+.starter .btn.quiet { color: var(--md-sys-color-on-tertiary-container); }
+
+.group-title { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .01em; color: var(--md-sys-color-primary); margin: 0 0 10px 16px; }
+.cat + .cat { margin-top: 28px; }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.item {
+  background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xs); overflow: hidden; min-width: 0;
+  transition: border-radius var(--spring-d) var(--spring), background-color var(--effects-d) var(--effects);
+}
+.item:nth-child(1 of :not([hidden])) { border-top-left-radius: var(--shape-xl-up); border-top-right-radius: var(--shape-xl-up); }
+.item:nth-last-child(1 of :not([hidden])) { border-bottom-left-radius: var(--shape-xl-up); border-bottom-right-radius: var(--shape-xl-up); }
+.item:has(.item-text[aria-expanded="true"]) { background: var(--md-sys-color-surface-container); border-radius: var(--shape-lg-up); }
+.item:has(.item-text:active) { border-radius: var(--shape-lg); }
+.item-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 14px; min-height: 68px; min-width: 0; }
+.ico {
+  width: 40px; height: 40px; display: grid; place-items: center; align-self: start; margin-top: 4px; flex: none;
+  background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container);
+  border-radius: var(--shape-md); clip-path: var(--shape, none);
+  transition: transform var(--spring-d) var(--spring), clip-path var(--spring-d) var(--spring);
+}
+.ico .sym { font-size: 22px; }
+.ico[data-cat="conn"] { --shape: var(--shape-cookie9); }
+.ico[data-cat="system"] { --shape: var(--shape-clover4); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.ico[data-cat="battery"] { --shape: var(--shape-cookie6); background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.ico[data-cat="tool"] { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); border-radius: var(--shape-full); }
+.item:has(.item-text:active) .ico, .item:has(.item-text[aria-expanded="true"]) .ico { transform: rotate(30deg) scale(1.05); }
+.item:has(.item-text:active) .ico .sym, .item:has(.item-text[aria-expanded="true"]) .ico .sym { transform: rotate(-30deg); }
+.ico .sym { transition: transform var(--spring-d) var(--spring); }
+.item.off .ico { opacity: .45; filter: grayscale(1); }
+.item-text {
+  display: block; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; margin: 0;
+  cursor: pointer; border-radius: var(--shape-sm); color: inherit;
+}
+.item-name { display: block; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: .01em; }
+.item-desc { display: block; font-size: 14px; line-height: 20px; letter-spacing: .015em; color: var(--md-sys-color-on-surface-variant); margin-top: 2px; overflow-wrap: anywhere; }
+.item.off .item-name, .item.off .item-desc { opacity: .6; }
+.item-state { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 12px; line-height: 16px; align-items: center; }
+.item-state:empty { display: none; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: .03em; }
+.state::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.state:empty { display: none; }
+.state.on { color: var(--md-sys-color-success); }
+.state.pending { color: var(--md-sys-color-primary); }
+.state.off { color: var(--md-sys-color-error); }
+.state.later { color: var(--md-sys-color-warning); }
+.state.unavail { color: var(--md-sys-color-on-surface-variant); }
+.state.unavail::before { background: transparent; border: 1.5px solid currentColor; width: 7px; height: 7px; }
+.tag { display: inline-flex; align-items: center; height: 24px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .03em; padding: 0 8px; border-radius: var(--shape-sm); background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.tag.exp { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.why { grid-column: 2 / -1; color: var(--md-sys-color-on-surface-variant); font-size: 14px; line-height: 20px; }
+
+.switch {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+  width: 52px; height: 32px; border-radius: var(--shape-full);
+  background: var(--md-sys-color-surface-container-highest); box-shadow: inset 0 0 0 2px var(--md-sys-color-outline);
+  transition: background-color var(--effects-d) var(--effects), box-shadow var(--effects-d) var(--effects);
+}
+.switch::after {
+  content: ""; position: absolute; top: 50%; left: 16px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--md-sys-color-outline); color: var(--md-sys-color-on-primary-container);
+  transform: translate(-50%, -50%); display: grid; place-items: center;
+  font: 16px/1 "Material Symbols Rounded"; font-variation-settings: "FILL" 0, "wght" 600, "opsz" 20;
+  transition: left var(--spring-fast-d) var(--spring-fast), width var(--spring-fast-d) var(--spring-fast), height var(--spring-fast-d) var(--spring-fast), background-color var(--effects-d) var(--effects);
+}
+.switch:checked { background: var(--md-sys-color-primary); box-shadow: none; }
+.switch:checked::after { left: 36px; width: 24px; height: 24px; background: var(--md-sys-color-on-primary); content: "\e5ca"; }
+.switch:indeterminate { background: var(--md-sys-color-primary-container); box-shadow: none; }
+.switch:indeterminate::after { left: 26px; width: 24px; height: 24px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); content: "\e15b"; }
+.switch:active::after { width: 28px; height: 28px; }
+.switch:disabled { cursor: default; opacity: .38; }
+.switch-hit { display: flex; align-items: center; min-height: 48px; min-width: 52px; cursor: pointer; }
+
+.more {
+  padding: 12px 16px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 20px;
+  min-width: 0; border-top: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+}
+.more > * { min-width: 0; max-width: 100%; }
+.more dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.more dt { color: var(--md-sys-color-on-surface-variant); font-weight: 600; font-size: 12px; letter-spacing: .03em; line-height: 16px; }
+.more dt:not(:first-child) { margin-top: 8px; }
+.more dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.more ul { margin: 0; padding-left: 18px; color: var(--md-sys-color-on-surface-variant); }
+.more .tech { color: var(--md-sys-color-on-surface-variant); font-size: 13px; line-height: 18px; border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 12px; min-width: 0; overflow-wrap: anywhere; }
+.h5-cfg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--md-sys-color-outline-variant); padding-top: 12px; min-width: 0; }
+.h5-cfg-label { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); }
+.h5-presets { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.h5-presets .fchip { height: 32px; padding: 0 12px; font-size: 13px; max-width: 100%; }
+.h5-presets .fchip[aria-pressed="true"] { padding-left: 8px; }
+.h5-presets .fchip::before { inset: -3px 0; }
+.h5-row { display: flex; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+.h5-row input {
+  flex: 1 1 0%; width: 0; min-width: 0; height: 40px; padding: 0 12px; border-radius: var(--shape-md);
+  border: 1px solid var(--md-sys-color-outline); background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface); font: 14px/20px var(--mono); outline: none;
+}
+.h5-row input:focus { border-color: var(--md-sys-color-primary); box-shadow: inset 0 0 0 1px var(--md-sys-color-primary); }
+.h5-row .btn { flex: none; min-height: 40px; padding: 0 16px; }
+.h5-hint { font-size: 12px; line-height: 16px; color: var(--md-sys-color-on-surface-variant); min-width: 0; overflow-wrap: anywhere; }
+.empty { padding: 24px 20px; color: var(--md-sys-color-on-surface-variant); font-size: 14px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); }
+
+.help { margin-top: 28px; background: var(--md-sys-color-surface-container); border-radius: var(--shape-xl); padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.help h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 500; }
+.help p { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
+.help-head { display: flex; align-items: center; gap: 14px; }
+details.adv { margin-top: 12px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); overflow: hidden; }
+details.adv > summary { padding: 0 18px; min-height: 60px; font-size: 16px; }
+.adv-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 14px 16px; border-top: 1px solid var(--md-sys-color-outline-variant); min-width: 0; }
+.adv-row:has(.switch-hit) { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.adv-row > div { min-width: 0; }
+.adv-row .item-desc { font-size: 13px; line-height: 18px; }
+.adv-row details { grid-column: 2 / -1; min-width: 0; }
+.adv-row > .btn { grid-column: 2 / -1; justify-self: start; margin-top: 8px; min-height: 40px; min-width: 96px; padding: 0 18px; }
+details.sub > summary { padding: 0; min-height: 48px; color: var(--md-sys-color-primary); font-weight: 600; font-size: 14px; }
+summary { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 500; list-style: none; border-radius: var(--shape-md); }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "\e5cf"; margin-left: auto; font: 24px/1 "Material Symbols Rounded"; color: var(--md-sys-color-on-surface-variant);
+  transition: transform var(--spring-d) var(--spring);
+}
+details[open] > summary::after { transform: rotate(180deg); }
+
+.tray {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
+  padding: 12px max(12px, var(--inset-right)) calc(12px + var(--inset-bottom)) max(12px, var(--inset-left));
+  background: linear-gradient(to bottom, transparent, var(--md-sys-color-surface) 36%);
+}
+.tray[data-idle="true"] { background: none; }
+.tray-inner {
+  pointer-events: auto; max-width: 536px; margin: 0 auto; background: var(--md-sys-color-surface-container-high);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
+  box-shadow: var(--elev-3); border-radius: var(--shape-xl); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+  transition: transform var(--spring-d) var(--spring), opacity var(--effects-d) var(--effects);
+}
+.tray-details {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; max-height: min(30vh, 220px); overflow-y: auto;
+  padding: 2px 2px 8px; border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+}
+.tray-sentence { font-size: 13px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; line-height: 18px; font-weight: 500; margin: 0; min-width: 0; }
+.verb-on, .verb-off { display: block; font-size: 11px; line-height: 14px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 6px; }
+.verb-on { color: var(--md-sys-color-primary); }
+.verb-off { color: var(--md-sys-color-error); }
+.tray-idle-text { font-size: 13px; color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 28px; padding: 0 10px 0 4px;
+  border-radius: var(--shape-sm); background: var(--md-sys-color-surface-container-lowest);
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-outline-variant); font-size: 12px; line-height: 16px; font-weight: 500;
+}
+.chip .ico { width: 20px; height: 20px; margin: 0; align-self: center; border-radius: 6px; }
+.chip .ico .sym { font-size: 14px; }
+.chip .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips.off .chip { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
+.chips.off .chip .ico { opacity: .55; filter: grayscale(1); }
+#p-chips { margin: 8px 0 12px; }
+#p-chips .verb-off { margin-top: 8px; }
+.tray[data-idle="true"] { visibility: hidden; }
+.tray[data-idle="true"] .tray-inner { transform: translateY(130%); opacity: 0; }
+.tray-effects { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 12px; line-height: 17px; color: var(--md-sys-color-on-surface-variant); }
+.tray-effects:empty { display: none; }
+.tray-effects li { display: flex; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.tray-effects li::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin-top: 7px; }
+.tray-bar { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.tray-toggle {
+  flex: 1 1 auto; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 10px; border: 0; border-radius: var(--shape-full); background: transparent; cursor: pointer;
+  color: var(--md-sys-color-on-surface); font-size: 13px; line-height: 18px; font-weight: 600; text-align: left;
+}
+.tray-toggle:active { background: color-mix(in srgb, currentColor 10%, transparent); }
+.tray-toggle .t-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tray-toggle .t-warn { font-size: 16px; color: var(--md-sys-color-warning); flex: none; }
+.tray-toggle .t-chev { font-size: 20px; color: var(--md-sys-color-on-surface-variant); margin-left: auto; transform: rotate(180deg); transition: transform var(--spring-fast-d) var(--spring-fast); }
+.tray-toggle[aria-expanded="true"] .t-chev { transform: none; }
+.tray-bar .btn-undo {
+  flex: none; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: var(--shape-full);
+  background: transparent; color: var(--md-sys-color-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.tray-bar .btn-undo:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.tray-bar .btn-undo .sym { font-size: 20px; }
+.fab {
+  flex: none; min-height: 44px; border-radius: var(--shape-full); padding: 0 18px 0 14px; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600;
+  background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); box-shadow: var(--elev-1);
+}
+.fab .sym { font-size: 20px; }
+.fab:active { border-radius: var(--shape-md); }
+.fab:disabled { box-shadow: none; }
+
+.notice { border-radius: var(--shape-xl); padding: 16px 20px; margin: 0 0 12px; background: var(--md-sys-color-surface-container); overflow-wrap: anywhere; }
+.notice h3 { margin: 0 0 6px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.notice p { margin: 0 0 6px; font-size: 14px; line-height: 20px; }
+.notice > ul { margin: 6px 0 0; padding-left: 20px; }
+.notice.ok { background: var(--md-sys-color-success-container); color: var(--md-sys-color-on-success-container); }
+.notice.err { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.notice.warn { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.notice.info { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.notice .btn.primary { background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
+.notice.ok .btn:not(.primary), .notice.err .btn:not(.primary), .notice.warn .btn:not(.primary) { background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); }
+.notice .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.notice-head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.notice-head h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.notice-head > .sym:first-child { margin-top: 0; }
+.x {
+  flex: none; width: 40px; height: 40px; margin: -6px 0 0 0; border: 0; background: transparent; display: grid; place-items: center;
+  color: inherit; border-radius: 50%; cursor: pointer; transition: background-color var(--effects-d) var(--effects);
+}
+.x:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.notice details { margin-top: 6px; }
+.notice summary { min-height: 48px; font-weight: 600; font-size: 14px; }
+.notice .result-list, .notice > .result-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.result-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.result-list li { padding: 10px 0; display: grid; gap: 2px; min-width: 0; }
+.result-list li + li { border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+.result-list .where { font-size: 14px; line-height: 20px; opacity: .85; min-width: 0; overflow-wrap: anywhere; }
+.result-list .why { font-size: 14px; color: inherit; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.result-list .state { font-weight: 700; font-size: 14px; color: inherit; }
+.result-list .state.unavail::before { border-color: currentColor; }
+
+pre {
+  margin: 8px 0 0; padding: 12px 14px; background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 80%, transparent);
+  color: var(--md-sys-color-on-surface); border-radius: var(--shape-md);
+  font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow: auto;
+}
+
+.spinner { --li: 48px; width: var(--li); height: var(--li); flex: none; display: grid; place-items: center; }
+.spinner::before {
+  content: ""; width: calc(var(--li) * .79); height: calc(var(--li) * .79); background: var(--md-sys-color-primary);
+  clip-path: var(--shape-burst, circle(50%)); animation: li-morph 4.2s linear infinite, li-spin 4.2s linear infinite;
+}
+.spinner.sm { --li: 24px; }
+.status-line .spinner { --li: 28px; }
+@keyframes li-spin { to { transform: rotate(1turn); } }
+
+.p-kicker { display: flex; align-items: center; gap: 8px; margin: 32px 4px 4px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--md-sys-color-primary); letter-spacing: .02em; }
+.p-title { font-size: 32px; line-height: 40px; font-weight: 500; margin: 0 4px 12px; font-variation-settings: "ROND" 100; text-wrap: balance; }
+#p-status { margin: 0 4px; font-size: 16px; line-height: 24px; font-weight: 500; }
+#p-stages { margin-top: 16px; }
+.status-line { display: flex; align-items: center; gap: 12px; }
+.status-line .secs { color: var(--md-sys-color-on-surface-variant); font-variant-numeric: tabular-nums; font-weight: 400; }
+.now-line { margin: 6px 4px 0 44px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); overflow-wrap: anywhere; }
+.wave { display: flex; align-items: center; gap: 6px; height: 16px; margin: 16px 4px 8px; color: var(--md-sys-color-primary); }
+.wave-active {
+  height: 12px; width: 0; min-width: 12px; flex: none; background: currentColor;
+  -webkit-mask: var(--wave-mask) 0 50% / 40px 12px repeat-x; mask: var(--wave-mask) 0 50% / 40px 12px repeat-x;
+  animation: wave-move 1.1s linear infinite; transition: width var(--spring-slow-d) var(--spring);
+}
+.wave-track { flex: 1; height: 4px; border-radius: 2px; background: var(--md-sys-color-secondary-container); position: relative; }
+.wave-track::after { content: ""; position: absolute; right: 0; top: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--md-sys-color-primary); }
+.wave.full .wave-track { display: none; }
+.wave.full .wave-active { width: 100% !important; }
+.wave.flat .wave-active { -webkit-mask: none; mask: none; height: 4px; border-radius: 2px; animation: none; }
+.wave.failed { color: var(--md-sys-color-error); }
+.wave.partial { color: var(--md-sys-color-warning); }
+:root { --wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M-10 6 Q-5 1.5 0 6 T10 6 T20 6 T30 6 T40 6 T50 6' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+@keyframes wave-move { to { -webkit-mask-position: 40px 50%; mask-position: 40px 50%; } }
+
+.steps { list-style: none; margin: 0 0 16px; padding: 4px 0; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); }
+.steps:empty { display: none; }
+.stage { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 12px 18px; align-items: center; min-height: 50px; }
+.stage .mark { width: 28px; height: 28px; display: grid; place-items: center; color: var(--md-sys-color-outline); }
+.stage .mark::after { content: "\e836"; font: 24px/1 "Material Symbols Rounded"; font-variation-settings: "FILL" 0; }
+.stage.done .mark { color: var(--md-sys-color-primary); }
+.stage.done .mark::after { content: "\f0be"; font-variation-settings: "FILL" 1; }
+.stage.now .mark::after { content: ""; width: 22px; height: 22px; background: var(--md-sys-color-primary); clip-path: var(--shape-cookie9, circle(50%)); animation: li-morph 4.2s linear infinite, li-spin 4.2s linear infinite; }
+.stage.fail .mark { color: var(--md-sys-color-error); }
+.stage.fail .mark::after { content: "\f8b6"; font-variation-settings: "FILL" 1; }
+.stage-title { font-size: 16px; line-height: 24px; font-weight: 500; }
+.stage.wait .stage-title { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
+.callout {
+  display: flex; gap: 14px; align-items: flex-start; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container);
+  border-radius: var(--shape-xl); padding: 16px 20px; margin: 0 0 16px; font-size: 14px; line-height: 20px;
+}
+.callout p { margin: 0; }
+.callout .sym { font-size: 28px; }
+details.logbox { background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-xl); margin: 0 0 16px; }
+details.logbox > summary { padding: 0 20px; min-height: 56px; font-size: 14px; font-weight: 600; }
+.log { list-style: none; margin: 0; padding: 0 20px 14px; font-size: 13px; line-height: 18px; }
+.log.live { max-height: 46vh; overflow-y: auto; }
+.log li { padding: 6px 0 6px 18px; position: relative; border-top: 1px solid var(--md-sys-color-outline-variant); overflow-wrap: anywhere; }
+.log li:first-child { border-top: 0; }
+.log li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--md-sys-color-outline-variant); }
+.log li.last::before { background: var(--md-sys-color-primary); }
+.log li.bad { color: var(--md-sys-color-error); }
+.log li.bad::before { background: var(--md-sys-color-error); }
+.log li.good { color: var(--md-sys-color-success); font-weight: 600; }
+.log li.good::before { background: var(--md-sys-color-success); }
+.log li.empty { color: var(--md-sys-color-on-surface-variant); }
+.log li.empty::before { display: none; }
+#p-back { margin-top: 8px; min-height: 56px; font-size: 16px; }
+.p-hold { display: none; }
+
+body.applying { overflow: hidden; }
+body.applying #top, body.applying #banner, body.applying #errors, body.applying #loading { display: none !important; }
+body.applying #progress {
+  position: fixed; inset: 0; z-index: 50; background: var(--md-sys-color-surface); overflow-y: auto;
+  display: flex; flex-direction: column;
+  padding: max(20px, var(--inset-top)) max(16px, var(--inset-right)) max(14px, var(--inset-bottom)) max(16px, var(--inset-left));
+}
+body.applying #progress > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; flex: none; }
+body.applying .p-kicker { margin-top: 4px; }
+body.applying #p-chips { max-height: 96px; overflow-y: auto; margin-bottom: 8px; }
+body.applying #p-stages { margin-top: 8px; margin-bottom: 12px; }
+body.applying .callout { padding: 12px 16px; margin-bottom: 12px; }
+body.applying #p-details { flex: 1 1 auto; min-height: 92px; position: relative; overflow: hidden; margin-bottom: 8px; }
+body.applying #p-details > summary { pointer-events: none; }
+body.applying #p-details > summary::after { display: none; }
+body.applying .log.live { position: absolute; top: 56px; bottom: 0; left: 0; right: 0; max-height: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+body.applying .log.live li { flex: none; }
+body.applying .p-hold { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 12px; line-height: 16px; letter-spacing: .03em; color: var(--md-sys-color-on-surface-variant); margin-top: auto; }
+body.applying .p-hold .sym { font-size: 18px; }
+body.applying .callout { animation: callout-pulse 2.4s var(--emph) infinite alternate; }
+.shield { position: fixed; inset: 0; z-index: 60; touch-action: none; background: transparent; }
+@keyframes surface-in { from { opacity: 0; transform: scale(.96); border-radius: var(--shape-xxl); } }
+@keyframes callout-pulse { to { background: color-mix(in srgb, var(--md-sys-color-tertiary-container) 70%, var(--md-sys-color-tertiary) 30%); } }
+
+.scrim {
+  position: fixed; inset: 0; background: color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent); display: flex; align-items: flex-end;
+  justify-content: center; padding: max(16px, var(--inset-top)) max(16px, var(--inset-right)) max(16px, var(--inset-bottom)) max(16px, var(--inset-left));
+  z-index: 20; animation: fade-in var(--effects-d) var(--effects);
+}
+@media (min-height: 560px) { .scrim { align-items: center; } }
+.dialog {
+  background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); border-radius: var(--shape-xl);
+  width: 100%; max-width: 440px; padding: 24px 24px 16px; max-height: calc(100vh - 48px); overflow: auto;
+  animation: dialog-in var(--spring-d) var(--spring); transform-origin: 50% 40%;
+}
+.dialog h3 { margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: 500; }
+.dialog p { margin: 0 0 12px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); }
+.dialog ol { margin: 0 0 12px; padding-left: 20px; font-size: 14px; line-height: 20px; color: var(--md-sys-color-on-surface-variant); display: grid; gap: 6px; }
+.dialog .sel strong { color: var(--md-sys-color-on-surface); font-weight: 600; }
+.dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; flex-wrap: wrap; position: sticky; bottom: -16px; background: inherit; padding: 8px 0; }
+.dialog .busy-row { display: flex; align-items: center; gap: 16px; padding: 0 0 12px; font-size: 18px; line-height: 24px; font-weight: 500; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.88) translateY(12px); } }
+
+.snackbar {
+  position: fixed; left: 50%; bottom: calc(var(--tray-h) + 20px + var(--inset-bottom)); z-index: 70;
+  transform: translateX(-50%); width: max-content; max-width: min(calc(100vw - 32px), 528px); min-height: 48px;
+  display: flex; align-items: center; padding: 14px 16px; border-radius: var(--shape-xs);
+  background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); box-shadow: var(--elev-3);
+  font-size: 14px; line-height: 20px; animation: snack-in var(--spring-d) var(--spring);
+}
+body.applying .snackbar { bottom: calc(24px + var(--inset-bottom)); }
+@keyframes snack-in { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); } }
+.toast {
+  position: fixed; left: 50%; bottom: calc(96px + var(--inset-bottom)); transform: translateX(-50%); z-index: 80;
+  background: #3a3a3c; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; max-width: calc(100vw - 48px);
+}
+.loading { display: flex; align-items: center; gap: 16px; padding: 24px 8px; color: var(--md-sys-color-on-surface-variant); }
+.mockflag { position: fixed; top: 0; right: 0; background: var(--md-sys-color-warning); color: var(--md-sys-color-on-warning); font: 700 11px/1 var(--font); padding: 4px 8px; border-bottom-left-radius: 8px; z-index: 90; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .spinner::before, .stage.now .mark::after { animation: none !important; }
+  .wave-active { animation: none !important; }
+  body.applying .callout { animation: none !important; }
+}
+</style>
+<script>
+const M3 = (() => {
+  const mul = (m, v) => m.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const lin = c => { c /= 255; return (c <= 0.040449936 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)) * 100; };
+  const delin = c => { c /= 100; const v = c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(v * 255))); };
+  const TO_XYZ = [[0.41233895, 0.35762064, 0.18051042], [0.2126, 0.7152, 0.0722], [0.01932141, 0.11916382, 0.95034478]];
+  const TO_RGB = [[3.2413774792388685, -1.5376652402851851, -0.49885366846268053], [-0.9691452513005321, 1.8758853451067872, 0.04156585616912061], [0.05562093689691305, -0.20395524564742123, 1.0571799111220335]];
+  const M16 = [[0.401288, 0.650173, -0.051461], [-0.250268, 1.204414, 0.045854], [-0.002079, 0.048952, 0.953127]];
+  const M16I = [[1.8620678, -1.0112547, 0.14918678], [0.38752654, 0.62144744, -0.00897398], [-0.0158415, -0.03412294, 1.0499644]];
+  const yOfL = l => 100 * (l > 8 ? Math.pow((l + 16) / 116, 3) : l / 903.2962962962963);
+  const lOfY = y => { y /= 100; return y <= 216 / 24389 ? y * 24389 / 27 : 116 * Math.cbrt(y) - 16; };
+  const WP = [95.047, 100, 108.883], LA = 200 / Math.PI * yOfL(50) / 100, F = 1, C = 0.69, NC = 1;
+  const wRgb = mul(M16, WP);
+  const D = Math.max(0, Math.min(1, F * (1 - (1 / 3.6) * Math.exp((-LA - 42) / 92))));
+  const RGBD = wRgb.map(w => D * (100 / w) + 1 - D);
+  const k = 1 / (5 * LA + 1), k4 = k * k * k * k, FL = k4 * LA + 0.1 * (1 - k4) * (1 - k4) * Math.cbrt(5 * LA);
+  const N = yOfL(50) / WP[1], Z = 1.48 + Math.sqrt(N), NBB = 0.725 / Math.pow(N, 0.2);
+  const adapt = c => { const p = Math.pow(FL * Math.abs(c) / 100, 0.42); return Math.sign(c) * 400 * p / (p + 27.13); };
+  const AW = (() => { const a = wRgb.map((w, i) => adapt(w * RGBD[i])); return (2 * a[0] + a[1] + 0.05 * a[2]) * NBB; })();
+  const T_EXP = Math.pow(1.64 - Math.pow(0.29, N), 0.73);
+  function hct(argb) {
+    const rgb = [(argb >> 16) & 255, (argb >> 8) & 255, argb & 255].map(lin), xyz = mul(TO_XYZ, rgb);
+    const [rA, gA, bA] = mul(M16, xyz).map((v, i) => adapt(v * RGBD[i]));
+    const a = (11 * rA - 12 * gA + bA) / 11, b = (rA + gA - 2 * bA) / 9;
+    const u = (20 * rA + 20 * gA + 21 * bA) / 20, p2 = (40 * rA + 20 * gA + bA) / 20;
+    let h = Math.atan2(b, a) * 180 / Math.PI; if (h < 0) h += 360;
+    const J = 100 * Math.pow(p2 * NBB / AW, C * Z);
+    const eHue = 0.25 * (Math.cos((h < 20.14 ? h + 360 : h) * Math.PI / 180 + 2) + 3.8);
+    const t = 50000 / 13 * eHue * NC * NBB * Math.hypot(a, b) / (u + 0.305);
+    return { h, c: Math.pow(t, 0.9) * T_EXP * Math.sqrt(J / 100), t: lOfY(xyz[1]) };
+  }
+  function fromJch(J, c, h) {
+    const alpha = c === 0 || J === 0 ? 0 : c / Math.sqrt(J / 100), t = Math.pow(alpha / T_EXP, 1 / 0.9);
+    const hr = h * Math.PI / 180, eHue = 0.25 * (Math.cos(hr + 2) + 3.8);
+    const ac = AW * Math.pow(J / 100, 1 / C / Z), p1 = eHue * (50000 / 13) * NC * NBB, p2 = ac / NBB;
+    const hs = Math.sin(hr), hc = Math.cos(hr);
+    const g = 23 * (p2 + 0.305) * t / (23 * p1 + 11 * t * hc + 108 * t * hs), a = g * hc, b = g * hs;
+    const rgbA = [(460 * p2 + 451 * a + 288 * b) / 1403, (460 * p2 - 891 * a - 261 * b) / 1403, (460 * p2 - 220 * a - 6300 * b) / 1403];
+    const rgbC = rgbA.map((x, i) => Math.sign(x) * (100 / FL) * Math.pow(Math.max(0, 27.13 * Math.abs(x) / (400 - Math.abs(x))), 1 / 0.42) / RGBD[i]);
+    return mul(TO_RGB, mul(M16I, rgbC));
+  }
+  const argbOf = rgb => (255 << 24 | delin(rgb[0]) << 16 | delin(rgb[1]) << 8 | delin(rgb[2])) >>> 0;
+  const gray = t => { const v = delin(yOfL(t)); return (255 << 24 | v << 16 | v << 8 | v) >>> 0; };
+  function atChroma(h, c, t) {
+    const y = yOfL(t);
+    let lo = 0, hi = 100, rgb = null;
+    for (let i = 0; i < 30; i++) {
+      const J = (lo + hi) / 2, v = fromJch(J, c, h), vy = 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+      if (vy < y) lo = J; else hi = J;
+      rgb = v;
+    }
+    return rgb.every(x => x >= -0.01 && x <= 100.01) ? rgb : null;
+  }
+  function solve(h, c, t) {
+    if (c < 0.5 || t < 0.5 || t > 99.5) return gray(t);
+    const full = atChroma(h, c, t);
+    if (full) return argbOf(full);
+    let lo = 0, hi = c, best = null;
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2, v = atChroma(h, mid, t);
+      if (v) { best = v; lo = mid; } else hi = mid;
+    }
+    return best ? argbOf(best) : gray(t);
+  }
+  const hex = argb => "#" + (argb & 0xffffff).toString(16).padStart(6, "0");
+  const palette = (h, c) => { const memo = {}; return t => memo[t] || (memo[t] = hex(solve(h, c, t))); };
+  function harmonize(h, toward) {
+    const d = ((toward - h) % 360 + 540) % 360 - 180;
+    return (h + Math.sign(d) * Math.min(Math.abs(d) * 0.5, 15) + 360) % 360;
+  }
+  function schemes(seed, style) {
+    const s = hct(seed), h = s.h;
+    const mono = style === "MONOCHROMATIC", calm = style === "SPRITZ" || style === "NEUTRAL", vib = style === "VIBRANT";
+    const pc = mono ? 0 : calm ? 12 : vib ? 200 : style === "CONTENT" ? Math.max(36, s.c) : 36;
+    const P = palette(h, pc), S = palette(h, mono ? 0 : calm ? 8 : vib ? 24 : 16);
+    const T = palette(calm || mono ? h : (h + 60) % 360, mono ? 0 : calm ? 16 : vib ? 32 : 24);
+    const Nn = palette(h, mono ? 0 : calm ? 2 : vib ? 10 : 6), NV = palette(h, mono ? 0 : calm ? 2 : vib ? 12 : 8);
+    const E = palette(25, 84), G = palette(harmonize(145, h), 40), W = palette(harmonize(75, h), 48);
+    const roles = (dark) => {
+      const x = (l, d) => dark ? d : l;
+      const r = {};
+      for (const [name, pal] of [["primary", P], ["secondary", S], ["tertiary", T], ["error", E], ["success", G], ["warning", W]]) {
+        r[name] = pal(x(40, 80)); r["on-" + name] = pal(x(100, 20));
+        r[name + "-container"] = pal(x(90, 30)); r["on-" + name + "-container"] = pal(x(30, 90));
+      }
+      r["primary-fixed-dim"] = P(80); r["tertiary-fixed-dim"] = T(80);
+      Object.assign(r, {
+        surface: Nn(x(98, 6)), "on-surface": Nn(x(10, 90)), "on-surface-variant": NV(x(30, 80)),
+        "surface-dim": Nn(x(87, 6)), "surface-bright": Nn(x(98, 24)),
+        "surface-container-lowest": Nn(x(100, 4)), "surface-container-low": Nn(x(96, 10)),
+        "surface-container": Nn(x(94, 12)), "surface-container-high": Nn(x(92, 17)), "surface-container-highest": Nn(x(90, 22)),
+        outline: NV(x(50, 60)), "outline-variant": NV(x(80, 30)),
+        "inverse-surface": Nn(x(20, 90)), "inverse-on-surface": Nn(x(95, 20)), "inverse-primary": P(x(80, 40)),
+        scrim: "#000000", shadow: "#000000",
+      });
+      return r;
+    };
+    return { light: roles(false), dark: roles(true) };
+  }
+  function parse(s) {
+    const m = String(s || "").trim().replace(/^#/, "").match(/^(?:[0-9a-f]{2})?([0-9a-f]{6})$|^([0-9a-f]{3})$/i);
+    if (!m) return null;
+    const v = m[1] || m[2].replace(/./g, ch => ch + ch);
+    return (0xff000000 | parseInt(v, 16)) >>> 0;
+  }
+  return { hct, solve, hex, schemes, parse };
+})();
+const SEED_KEY = "s25t.seed", FALLBACK_SEED = "#2a66e3";
+function themeCss(seed, style) {
+  const sc = M3.schemes(seed, style), vars = r => Object.entries(r).map(([k, v]) => "--md-sys-color-" + k + ":" + v + ";").join("");
+  return ":root{" + vars(sc.light) + "}@media (prefers-color-scheme: dark){:root:not([data-theme=light]){" + vars(sc.dark) + "}}:root[data-theme=dark]{" + vars(sc.dark) + "}";
+}
+function applyTheme(seedText, style) {
+  const seed = M3.parse(seedText);
+  if (seed == null) return false;
+  let el = document.getElementById("m3-dyn");
+  if (!el) { el = document.createElement("style"); el.id = "m3-dyn"; document.head.append(el); }
+  const key = M3.hex(seed) + "|" + (style || "");
+  if (el.dataset.key !== key) { el.textContent = themeCss(seed, style); el.dataset.key = key; }
+  document.documentElement.dataset.seed = M3.hex(seed);
+  return true;
+}
+(function () {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SEED_KEY) || "null"); } catch (e) { saved = null; }
+  if (!(saved && applyTheme(saved.seed, saved.style))) applyTheme(FALLBACK_SEED, "CONTENT");
+})();
+</script>
+</head>
+<body>
+<div class="appbar" id="appbar" aria-hidden="true"><div class="appbar-in"><span class="appbar-title">S25 Ultra Tweaks</span></div></div>
+<div class="wrap">
+  <header class="title-area" id="top">
+    <h1>S25 Ultra Tweaks</h1>
+    <p class="sub" id="on-count" hidden></p>
+    <p class="phone"><span class="sym" data-sym="smartphone" aria-hidden="true"></span><span><span id="phone"></span> <span id="version" hidden></span></span></p>
+  </header>
+
+  <div id="loading" class="loading" role="status"><div class="spinner" aria-hidden="true"></div><span>Reading the phone...</span></div>
+  <div id="fatal"></div>
+  <div id="banner"></div>
+  <div id="errors"></div>
+
+  <main id="main" class="wrap-main" hidden>
+    <div id="alerts"></div>
+
+    <label class="search">
+      <span class="vh">Find a feature</span>
+      <span class="sym" data-sym="search" aria-hidden="true"></span>
+      <input id="q" type="search" placeholder="Search features (Hotspot, 24 MP)" autocomplete="off">
+    </label>
+    <div class="cat-chips" id="cat-chips" role="group" aria-label="Show a category"></div>
+    <div class="bundles" id="bundles" role="group" aria-label="Quick bundles"></div>
+
+    <section class="starter" id="starter" hidden aria-labelledby="starter-h">
+      <div class="starter-head"><span class="sym" data-sym="auto_awesome" aria-hidden="true"></span><h2 id="starter-h">Not sure what to pick?</h2></div>
+      <p id="starter-p">These are tested and safe to try. You can turn any of them off later.</p>
+      <div class="row-btns">
+        <button class="btn primary" type="button" id="pick-rec">Pick the ones we recommend</button>
+        <button class="btn quiet" type="button" id="hide-starter">I'll choose myself</button>
+      </div>
+    </section>
+
+    <div id="tweaks"></div>
+    <div id="no-match" hidden><div class="empty" id="no-match-text"></div></div>
+
+    <section class="help" aria-labelledby="help-h">
+      <div class="help-head"><span class="ico" data-icon="bug_report"></span><h2 id="help-h">Something not working?</h2></div>
+      <p>Make a bug report soon after it happens. The report collects firmware details, tweak status, the last apply log, and recent system logs in Download.</p>
+      <div><button class="btn" id="report" type="button">Make a bug report</button></div>
+    </section>
+
+    <details class="adv" id="adv">
+      <summary>More options</summary>
+      <div class="adv-row">
+        <span class="ico" data-icon="restart_alt"></span>
+        <div>
+          <div class="item-name" id="as-label">Turn features back on after a restart</div>
+          <div class="item-desc" id="as-desc">Re-applies your last applied picks about a minute after the phone starts.</div>
+          <div class="item-desc" id="persist-hint"></div>
+        </div>
+        <label class="switch-hit"><input type="checkbox" role="switch" class="switch" id="autostart" aria-labelledby="as-label" aria-describedby="as-desc persist-hint"></label>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="replay"></span>
+        <div><div class="item-name" id="reapply-l">Apply again</div><div class="item-desc">Re-applies what you picked, even when nothing changed, and restarts stopped helpers.</div></div>
+        <button class="btn" id="reapply" type="button">Apply again</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="refresh"></span>
+        <div><div class="item-name">Check again</div><div class="item-desc">Reads what's on from the phone again.</div></div>
+        <button class="btn" id="refresh" type="button">Refresh</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="receipt_long"></span>
+        <div><div class="item-name">Boot log</div><div class="item-desc">What the module did the last times the phone started.</div></div>
+        <details class="sub" id="bootlog">
+          <summary>Show the boot log</summary>
+          <pre id="bootlog-pre">Loading...</pre>
+        </details>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="sim_card"></span>
+        <div><div class="item-name">Restore Dual 5G modem backup</div><div class="item-desc">Writes back the stock policyman file in modem EFS and restarts the modem (~15 s without signal).</div></div>
+        <button class="btn danger" id="dual5grestore" type="button">Restore</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="tune"></span>
+        <div><div class="item-name">Restore Modem EFS boost backup</div><div class="item-desc">Writes back the stock CA prune, LTE RRC, and ML1 files in modem EFS and restarts the modem (~15 s without signal).</div></div>
+        <button class="btn danger" id="modemboostrestore" type="button">Restore</button>
+      </div>
+      <div class="adv-row">
+        <span class="ico" data-icon="delete"></span>
+        <div><div class="item-name">Remove Play services flags</div><div class="item-desc">Removes the Galaxy Watch battery fix override from Play services before uninstalling the module.</div></div>
+        <button class="btn danger" id="unflag" type="button">Remove</button>
+      </div>
+    </details>
+
+    <div class="tray" id="tray" data-idle="true">
+      <div class="tray-inner">
+        <div class="tray-details" id="tray-details" hidden>
+          <div class="tray-sentence" id="tray-sentence" aria-live="polite"></div>
+          <ul class="tray-effects" id="tray-effects"></ul>
+        </div>
+        <div class="tray-bar">
+          <button class="btn-undo" id="undo" type="button" hidden aria-label="Undo selection"><span class="sym" data-sym="undo" aria-hidden="true"></span></button>
+          <button class="tray-toggle" id="tray-toggle" type="button" aria-expanded="false" aria-controls="tray-details">
+            <span class="t-lbl" id="tray-summary"></span>
+            <span class="sym t-warn" id="tray-warn-ico" data-sym="restart_alt" hidden aria-hidden="true"></span>
+            <span class="sym t-chev" data-sym="expand_more" aria-hidden="true"></span>
+          </button>
+          <button class="btn fab" id="apply" type="button">Apply</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <section id="progress" hidden aria-labelledby="p-title">
+    <div class="p-kicker"><span class="sym" data-sym="bolt" aria-hidden="true"></span>S25 Ultra Tweaks</div>
+    <h2 class="p-title" id="p-title">Applying</h2>
+    <div class="status-line" id="p-status">
+      <div class="spinner" id="p-spin" aria-hidden="true"></div>
+      <span id="p-status-text" role="status" aria-live="polite">Starting...</span>
+      <span class="secs" id="p-secs" aria-hidden="true"></span>
+    </div>
+    <div class="wave" id="p-wave" role="progressbar" aria-label="Apply progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="wave-active" id="p-wave-a"></div><div class="wave-track"></div></div>
+    <p class="now-line" id="p-step" hidden></p>
+    <div id="p-chips"></div>
+    <ol class="steps" id="p-stages"></ol>
+    <div class="callout" id="p-note-box"><span class="sym" data-sym="do_not_touch" aria-hidden="true"></span><p id="p-note"></p></div>
+    <div id="p-result"></div>
+    <details class="logbox" id="p-details">
+      <summary>What it's doing, step by step</summary>
+      <ol class="log" id="p-log"></ol>
+    </details>
+    <p class="p-hold" id="p-hold"><span class="sym" data-sym="do_not_touch" aria-hidden="true"></span>The screen ignores taps until the apply ends</p>
+    <button class="btn primary block" id="p-back" type="button" hidden>Back to features</button>
+  </section>
+</div>
+
+<div id="dialog-root"></div>
+<div class="shield" id="shield" hidden aria-hidden="true"></div>
+<div class="snackbar" id="snackbar" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+
+const MODDIR = "/data/adb/modules/s25_ultra_tweaks";
+const STATE_DIR = "/data/adb/s25tweaks";
+const TW = "sh " + MODDIR + "/tweaks.sh";
+const LOG = STATE_DIR + "/tweaks.log";
+const BOOTLOG = STATE_DIR + "/boot.log";
+const JOB_DIR = STATE_DIR + "/webui";
+const POLL_MS = 1500;
+const DISMISS_KEY = "s25t.dismissed";
+const STARTER_KEY = "s25t.starter";
+
+const CATS = [
+  { id: "conn", name: "Connectivity & Carrier" },
+  { id: "system", name: "System" },
+  { id: "battery", name: "Battery & Extras" },
+];
+
+const TWEAKS = [
+  { id: "hotspot5g", cat: "conn", name: "5 GHz & 6 GHz Mobile Hotspot fix", desc: "Unlocks 5/6 GHz hotspot in restricted countries and moves 5 GHz off channel 149 onto a configurable frequency list or channel (default: auto 36-48).", tech: "Forces Wi-Fi regulatory country code (SG by default, override via /data/adb/s25tweaks/hotspot5g-cc), enables dynamic STA country update, and bind-mounts a minimal hostapd patch so 5 GHz SoftAp reads vendor.wifiap.5g_freqlist (saved in /data/adb/s25tweaks/hotspot5g-freqlist). Supports survey-based ACS over a frequency list (default 5180-5240 = ch 36-48, 80 MHz, visible in BY/EU/US) or a fixed 5 GHz channel (36-177), leaving 2.4 GHz and 6 GHz untouched." },
+  { id: "hotspot6g", cat: "conn", name: "6 GHz Mobile Hotspot toggle", desc: "Unlocks the 6 GHz band option in Mobile Hotspot without changing CSC.", tech: "Enables Samsung's 6 GHz band option in Mobile Hotspot on CSCs not in Samsung's 6 GHz region list (vendor.wifiap.6gbandcountry=1), without changing sales code or breaking Samsung Wallet." },
+  { id: "callrec", cat: "conn", name: "Native call recording", desc: "Unlocks Samsung's built-in call recorder in the Phone app.", tech: "Unlocks Samsung's built-in call recorder in Phone > Settings > Record calls (including during held calls) by editing the decoded carrier cscfeature.xml via bind mount." },
+  { id: "nronly", cat: "conn", name: "5G Only & LTE Only network modes", desc: "Adds LTE only and 5G only (SA) choices to Network mode for both SIMs.", tech: "Adds LTE only and 5G only (SA) choices to Settings > Connections > Mobile networks > Network mode for both SIMs." },
+  { id: "dual5g", cat: "conn", persist: "unpick", name: "Dual SIM 5G (5G+5G DSDS)", desc: "Allows both SIMs to use 5G standalone at the same time.", tech: "Adds your SIM MCCs to Qualcomm policyman msim_plmns in modem EFS (with automatic stock backup to state dir and Download/s25tweaks-modem-backup), restarting the modem only." },
+  { id: "modemboost", cat: "conn", persist: "unpick", name: "Modem CA & LTE/5G EFS unlock", desc: "Removes carrier CA pruning, unlocks LTE RRC features, and enables multi-antenna weak-signal cell search (re-applies after firmware updates).", tech: "Deletes LTE/5G CA prune files (prune_ca_combos*, cap_prune*), sets lte_feature_enable* to 0xFF and lte_feature_disable* to 0x00, and disables PRx-only search (srch_prx_only_thresh) via EFS2 item protocol. Leaves RF calibration and SAR/Plimit untouched, backs up stock files to state dir and Download/s25tweaks-modem-backup/modemboost, and restarts the modem only when EFS changes." },
+
+  { id: "hideksu", cat: "system", name: "Hide KernelSU & mounts from apps", desc: "Hides KernelSU manager and module mounts from user-installed apps.", tech: "Binds a patched services.jar (compiled with ART dex2oat64 speed-profile) that hides me.weishu.kernelsu, plus runs the native hidemnt daemon to detach module mounts in user-installed apps' mount namespaces." },
+  { id: "chargewatts", cat: "system", name: "Real-time charging speed in watts", desc: "Shows live battery power in watts and throttling reason while charging.", tech: "Shows live battery power in watts and throttling reason on the lock screen, charging notification, and Always On Display (supports both built-in AOD 8.9.65.90 and Galaxy Store 8.9.67.3, with automatic SystemUI crash-loop rollback)." },
+  { id: "lmkfix", cat: "system", name: "Fix aggressive background app killing", desc: "Keeps background apps open longer by fixing zram swap accounting.", tech: "Sets ro.lmk.swap_compression_ratio=3 and reloads lmkd so zram free swap isn't underestimated by 3x." },
+  { id: "nosecure", cat: "system", name: "Allow screenshots in secure apps", desc: "Allows screenshots, screen recording, and Circle to Search in secure apps.", tech: "Enables WindowManager mDisableSecureWindows at runtime so screenshots, screen recording, and Circle to Search work in FLAG_SECURE apps." },
+  { id: "netspeed", cat: "system", name: "Network speed in status bar", desc: "Shows real-time network speed in the status bar.", tech: "Enables Samsung's built-in status bar network speed meter (Settings.System.network_speed=1)." },
+  { id: "volmonfix", cat: "system", name: "Fix audioserver volume monitor fd leak", desc: "Stops Samsung's volume monitor from leaking file descriptors.", tech: "Sets Settings.Global.volume_monitor=0 to prevent Samsung's volume monitor from leaking file descriptors in audioserver." },
+
+  { id: "battery", cat: "battery", name: "Battery health & cycle count page", desc: "Shows battery cycle count, first use date, and health in Settings.", tech: "Enables SETTINGS_ENABLE_EU_BATTERY_REGULATORY and exposes /sys/class/power_supply/sec_auth from /efs/FactoryApp so Settings > Battery > Battery information shows cycle count, first use date, and health." },
+  { id: "wearretry", cat: "battery", persist: "unpick", exp: true, name: "Galaxy Watch out-of-range battery fix", desc: "Stops Play services waking the phone when a Wear OS watch is out of range.", tech: "Sets Play services enable_off_retry_strategy using the bundled sqlite3 so Play services stops waking the phone when a Wear OS watch is out of range." },
+  { id: "features", cat: "battery", name: "Extra Samsung system features", desc: "Enables VoIP louder voice and Scheduled auto power on/off.", tech: "Enables VoIP louder voice (AUDIO_SUPPORT_VOIP_SOUND_LOUDER) and Scheduled auto power on/off (SETTINGS_SUPPORT_AUTO_POWER_ON_OFF)." },
+];
+
+const BUNDLES = [
+  { id: "conn_bundle", cat: "conn", name: "Hotspot & Carrier",
+    ids: ["hotspot5g", "hotspot6g", "callrec", "nronly", "dual5g", "modemboost"],
+    desc: "5/6 GHz hotspot, call recording, 5G/LTE only, Dual SIM 5G, and modem EFS unlock." },
+  { id: "sys_bundle", cat: "system", name: "System & Battery",
+    ids: ["hideksu", "chargewatts", "lmkfix", "nosecure", "netspeed", "volmonfix", "battery", "wearretry", "features"],
+    desc: "Hide KernelSU, charging watts, memory and audio fixes, battery health, and extras." },
+];
+
+const RECOMMENDED = ["hotspot5g", "hotspot6g", "callrec", "nronly", "lmkfix", "volmonfix", "battery", "features"];
+
+const SYM = {
+  share: "e80d", wifi: "e63e", wifi_tethering: "e1e2", hdr_auto: "f01a",
+  hdr_on: "e3ee", center_focus_strong: "e3b4", tune: "e429", wallpaper: "e1bc",
+  palette: "e40a", layers: "e53b", partly_cloudy_day: "f172", bolt: "ea0b", auto_awesome: "e65f", newspaper: "eb81",
+  notifications_active: "e7f7", graphic_eq: "e1b8", manage_search: "f02f", phone_in_talk: "e61d", record_voice_over: "e91f",
+  mic: "e31d", battery_full: "e1a5", volume_up: "e050", watch: "e334", shield: "e9e0", voicemail: "e0d9", flag: "f0c6",
+  sim_card: "e32b", signal_cellular_alt: "e202", location_on: "f1db",
+  search: "e8b6", close: "e5cd", bug_report: "e868", restart_alt: "f053", refresh: "e5d5", replay: "e042",
+  receipt_long: "ef6e", delete: "e92e", update: "e923", smartphone: "e7ba", undo: "e166", done_all: "e877",
+  check: "e5ca", check_circle: "f0be", error: "f8b6", warning: "f083", info: "e88e", remove: "e15b",
+  expand_more: "e5cf", radio_button_unchecked: "e836", do_not_touch: "f1b0", history: "e8b3", science: "ea4b",
+};
+function sym(name, cls) {
+  return h("span", { class: "sym" + (cls ? " " + cls : ""), "aria-hidden": "true", text: String.fromCodePoint(parseInt(SYM[name] || SYM.auto_awesome, 16)) });
+}
+const ICON_OF = {
+  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune",
+  hideksu: "shield", chargewatts: "bolt", lmkfix: "restart_alt", nosecure: "smartphone", netspeed: "signal_cellular_alt", volmonfix: "graphic_eq",
+  battery: "battery_full", wearretry: "watch", features: "volume_up",
+};
+function icon(id, cat, name) {
+  return h("span", { class: "ico", "data-cat": cat || "tool" }, sym(name || ICON_OF[id] || "auto_awesome"));
+}
+const NAME = Object.fromEntries(TWEAKS.map(t => [t.id, t.name]));
+const TWEAK = Object.fromEntries(TWEAKS.map(t => [t.id, t]));
+const IDS = TWEAKS.map(t => t.id);
+
+const STAYS_FALLBACK = "battery callrec hotspot6g hideksu".split(" ");
+const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "chargewatts", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
+const HELPERS = {
+  hidemnt: "HideKSU's mount hiding",
+  recorder: "the log recorder",
+};
+
+const WHERE = {
+  hotspot5g: ["5/6 GHz Mobile Hotspot", "Settings > Connections > Mobile Hotspot and Tethering > Mobile Hotspot > Configure > Band (5 GHz or 6 GHz). Expand this row to change 5 GHz frequency list or channel (default 5180-5240 = auto ch 36-48). For older clients use WPA2/WPA3 security."],
+  hotspot6g: ["6 GHz Mobile Hotspot", "Settings > Connections > Mobile Hotspot and Tethering > Mobile Hotspot > Configure > Band > 6 GHz (requires WPA3). Sales code stays unchanged; Samsung Wallet keeps working."],
+  callrec: ["Native call recording", "Phone app > Settings > Record calls."],
+  nronly: ["5G Only & LTE Only", "Settings > Connections > Mobile networks > Network mode (each SIM). 5G only drops to no signal where there is no standalone 5G."],
+  dual5g: ["Dual SIM 5G", "Both SIMs can use 5G standalone at the same time (coverage dependent). To undo, un-pick it and apply, or use Restore Dual 5G modem backup under More options."],
+  modemboost: ["Modem CA & LTE/5G EFS unlock", "Carrier CA prune files are removed, LTE RRC feature masks are unlocked, and multi-antenna cell search is active. Re-checks on boot after firmware updates. To undo, un-pick it and apply, or use Restore Modem EFS boost backup under More options."],
+  hideksu: ["Hide KernelSU & mounts", "Nothing to set: me.weishu.kernelsu is hidden via patched services.jar and module mounts are detached in user apps via hidemnt."],
+  chargewatts: ["Charging speed in watts", "Plug in: lock screen, Always On Display, and charging notification show live watts and throttling reason. Un-pick and apply if SystemUI or AOD misbehaves."],
+  lmkfix: ["Aggressive app killing fix", "Nothing to set: ro.lmk.swap_compression_ratio=3 is active and lmkd is reloaded so background apps stay open longer."],
+  nosecure: ["Screenshots in secure apps", "Nothing to set: screenshots, screen recording, and Circle to Search now work in FLAG_SECURE apps (DRM video may still render black)."],
+  netspeed: ["Network speed in status bar", "Real-time network speed appears in the status bar while the screen is on."],
+  volmonfix: ["Volume monitor fd leak fix", "Nothing to set: Settings.Global.volume_monitor=0 stops the audioserver file descriptor leak."],
+  battery: ["Battery health & cycle count", "Settings > Battery > Battery information."],
+  wearretry: ["Galaxy Watch battery fix", "Nothing to set: Play services stops waking the phone while a Wear OS watch is out of range. Un-pick and apply (or use Remove Play services flags) if watch reconnection breaks."],
+  features: ["Extra Samsung system features", "VoIP louder voice works automatically; Scheduled auto power on/off is in Settings > General management > Reset."],
+};
+
+const CONFIRM_TEXT = "The screen goes black for ~20 s if Android restarts. This page closes during that; reopen it to see the result.";
+
+(function shapes() {
+  const K = 96;
+  const poly = (n, a, rot) => {
+    const pts = [];
+    let max = 0;
+    for (let i = 0; i < K; i++) { const t = i / K * 2 * Math.PI, r = 1 + a * Math.cos(n * (t - (rot || 0))); pts.push([t, r]); max = Math.max(max, r); }
+    return "polygon(" + pts.map(([t, r]) => (50 + 50 * r / max * Math.cos(t)).toFixed(2) + "% " + (50 + 50 * r / max * Math.sin(t)).toFixed(2) + "%").join(",") + ")";
+  };
+  const S = {
+    burst: poly(10, 0.075), cookie9: poly(9, 0.075), pentagon: poly(5, 0.085, -Math.PI / 2), pill: poly(2, 0.22),
+    sunny: poly(8, 0.06), cookie4: poly(4, 0.12, Math.PI / 4), oval: poly(2, 0.1, Math.PI / 4),
+    clover4: poly(4, 0.16, Math.PI / 4), cookie6: poly(6, 0.085),
+  };
+  const seq = ["burst", "cookie9", "pentagon", "pill", "sunny", "cookie4", "oval", "burst"];
+  const css = ":root{" + Object.entries(S).map(([k, v]) => "--shape-" + k + ":" + v + ";").join("") + "}"
+    + "@keyframes li-morph{" + seq.map((k, i) => (i * 100 / (seq.length - 1)).toFixed(2) + "%{clip-path:" + S[k] + "}").join("") + "}";
+  const el = document.createElement("style"); el.id = "m3-shapes"; el.textContent = css; document.head.append(el);
+})();
+
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+  return el;
+}
+function hasKsu() { return typeof window.ksu !== "undefined" && window.ksu && typeof window.ksu.exec === "function"; }
+function sysToast(msg) {
+  try { if (window.ksu && typeof ksu.toast === "function") { ksu.toast(String(msg)); return; } } catch (e) {}
+  toast(msg);
+}
+let snackTimer = null;
+function toast(msg) {
+  if (document.hidden && window.ksu && typeof ksu.toast === "function") { sysToast(msg); return; }
+  const el = $("snackbar");
+  if (!el) return;
+  clearTimeout(snackTimer);
+  el.hidden = true; el.textContent = String(msg);
+  void el.offsetWidth;
+  el.hidden = false;
+  snackTimer = setTimeout(() => { el.hidden = true; }, Math.min(8000, 3000 + String(msg).length * 40));
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+function listText(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+function namesOf(ids) { return ids.map(i => NAME[i] || i).join(", "); }
+function validIds(ids) { return ids.filter(i => IDS.includes(i)); }
+
+function painted() {
+  return new Promise(resolve => {
+    let gone = false;
+    const go = () => { if (!gone) { gone = true; resolve(); } };
+    try { if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(go, 0)); } catch (e) {}
+    setTimeout(go, 50);
+  });
+}
+let cbn = 0;
+async function exec(cmd, timeoutMs) {
+  timeoutMs = timeoutMs || 30000;
+  if (!hasKsu()) return { errno: -1, stdout: "", stderr: "The KernelSU bridge (window.ksu) is not available.", noksu: true };
+  await painted();
+  return new Promise(resolve => {
+    const cb = "s25tcb" + (cbn++);
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      window[cb] = () => { delete window[cb]; };
+      resolve({ errno: -2, stdout: "", stderr: "No answer after " + Math.round(timeoutMs / 1000) + " s from: " + cmd, timeout: true });
+    }, timeoutMs);
+    window[cb] = (errno, stdout, stderr) => {
+      delete window[cb];
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ errno: Number(errno), stdout: stdout == null ? "" : String(stdout), stderr: stderr == null ? "" : String(stderr) });
+    };
+    try { ksu.exec(cmd, "{}", cb); }
+    catch (e) {
+      settled = true; clearTimeout(timer); delete window[cb];
+      resolve({ errno: -3, stdout: "", stderr: "ksu.exec threw: " + (e && e.message || e) });
+    }
+  });
+}
+class ExecError extends Error {
+  constructor(title, r) { super(title); this.title = title; this.r = r || {}; }
+}
+function detailOf(r) {
+  if (!r) return "";
+  const parts = [];
+  if (r.stderr && r.stderr.trim()) parts.push(r.stderr.trim());
+  if (r.stdout && r.stdout.trim()) parts.push(r.stdout.trim());
+  if (r.errno != null && r.errno >= 0) parts.push("exit code " + r.errno);
+  return parts.join("\n") || "(no output)";
+}
+
+const PARTS = {
+  probe: TW + " probe; prc=$?; echo; echo @@proberc; echo $prc",
+  saved: "[ -f " + STATE_DIR + "/choices ] && echo 1 || echo 0",
+  stays: "sed -n 's/^STAYS_TILL_REBOOT=\"\\(.*\\)\"$/\\1/p' " + MODDIR + "/tweaks.sh 2>/dev/null | head -n 1",
+  applying: TW + " applying 2>/dev/null; echo",
+  clock: "cat /proc/uptime; date +%s; stat -c %Y " + LOG + " 2>/dev/null || echo 0; cat /proc/sys/kernel/random/boot_id 2>/dev/null",
+  theme: "t=$(settings get secure theme_customization_overlay_packages 2>/dev/null); echo \"$t\"; case \"$t\" in *system_palette*|*accent_color*) ;; "
+    + "*) echo @@accent; cmd overlay lookup --user 0 android android:color/system_accent1_500 2>/dev/null ;; esac",
+  log: "cat " + LOG + " 2>/dev/null",
+};
+function partsCmd(names) { return names.map(n => "echo @@" + n + "; " + PARTS[n]).join("; ") + "; true"; }
+function partsOf(stdout, last) {
+  const out = {};
+  let cur = null, open = true;
+  for (const l of String(stdout).split("\n")) {
+    const m = open && l.match(/^@@([a-z]+)$/);
+    if (m) { cur = out[m[1]] = []; open = m[1] !== last; continue; }
+    if (cur) cur.push(l.replace(/\r$/, ""));
+  }
+  return out;
+}
+
+function parseProbe(out) {
+  const line = String(out).trim().split("\n").filter(Boolean).pop() || "";
+  try { const j = JSON.parse(line); return j && Array.isArray(j.tweaks) ? j : null; } catch (e) { return null; }
+}
+async function probe() {
+  const r = await exec(TW + " probe", 20000);
+  if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
+  const j = parseProbe(r.stdout);
+  if (!j) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (r.stdout || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });
+  return j;
+}
+
+function logFrom(p) {
+  const c = p.clock || [];
+  const uptime = parseFloat(c[0]) || 0, now = parseInt(c[1], 10) || 0, mtime = parseInt(c[2], 10) || 0;
+  const a = (p.applying || []).map(l => l.trim()).filter(Boolean);
+  const lines = (p.log || []).filter(l => l.trim()).map(l => {
+    const m = l.match(/^(\d+(?:\.\d+)?)\s+(.*)$/);
+    return m ? { t: parseFloat(m[1]), msg: m[2] } : { t: null, msg: l };
+  });
+  return { uptime, now, mtime, bootId: (c[3] || "").trim(), lines,
+    applying: a.length === 1 && a[0] === "1" ? true : a.length === 1 && a[0] === "0" ? false : null,
+    thisBoot: mtime > 0 && now > 0 && mtime >= now - uptime - 5 };
+}
+async function readLog(timeoutMs) {
+  const r = await exec(partsCmd(["applying", "clock", "log"]), timeoutMs || 10000);
+  if (r.errno !== 0) throw new ExecError("Couldn't read the progress log", r);
+  return logFrom(partsOf(r.stdout, "log"));
+}
+
+async function fetchState() {
+  const r = await exec(partsCmd(["probe", "saved", "stays", "theme", "applying", "clock", "log"]), 25000);
+  if (r.errno !== 0) throw new ExecError(r.timeout ? "Reading the phone's state timed out" : "Couldn't read the phone's state", r);
+  const p = partsOf(r.stdout, "log"), out = (p.probe || []).join("\n");
+  const rc = parseInt((p.proberc || [])[0], 10);
+  if (!isNaN(rc) && rc !== 0) throw new ExecError("Couldn't read the phone's state", { errno: rc, stdout: out, stderr: r.stderr });
+  const j = parseProbe(out);
+  if (!j) throw new ExecError("The module's answer couldn't be read", { stderr: "probe printed:\n" + (out.trim() || "(nothing)") + (r.stderr ? "\n" + r.stderr : "") });
+  const sv = ((p.saved || [])[0] || "").trim();
+  const stays = validIds(((p.stays || [])[0] || "").trim().split(/\s+/));
+  return { probe: j,
+    saved: sv === "1" ? true : sv === "0" ? false : !!String(j.picked || "").trim(),
+    stays: stays.length ? stays : STAYS_FALLBACK,
+    theme: themeFrom(p),
+    log: logFrom(p) };
+}
+function themeFrom(p) {
+  let j = null;
+  try { j = JSON.parse((p.theme || []).join("\n").trim() || "null"); } catch (e) { j = null; }
+  const k = n => j && typeof j === "object" ? j["android.theme.customization." + n] : undefined;
+  const seed = [k("system_palette"), k("accent_color")].find(v => M3.parse(v) != null);
+  if (seed) return { seed: M3.hex(M3.parse(seed)), style: String(k("theme_style") || "TONAL_SPOT").toUpperCase(), from: "wallpaper" };
+  const m = (p.accent || []).join(" ").match(/#([0-9a-f]{8}|[0-9a-f]{6})\b/i);
+  if (m) return { seed: M3.hex(M3.parse(m[1])), style: "TONAL_SPOT", from: "accent" };
+  return { seed: null };
+}
+function useTheme(t) {
+  if (t && t.seed && applyTheme(t.seed, t.style)) { store(SEED_KEY, JSON.stringify(t)); return; }
+  let saved = null;
+  try { saved = JSON.parse(store(SEED_KEY) || "null"); } catch (e) { saved = null; }
+  if (saved && saved.seed) return;
+  const mgr = (() => { try { return getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(); } catch (e) { return ""; } })();
+  if (!applyTheme(mgr, "TONAL_SPOT")) applyTheme(FALLBACK_SEED, "CONTENT");
+}
+
+function logIds(s) { return s.trim().split(/\s+/).filter(x => /^[a-z0-9]+$/.test(x)); }
+function parseLog(lines) {
+  const st = { asked: false, ids: [], on: null, off: [], end: null, reason: "", endT: null, endI: -1,
+    t0: lines.length ? lines[0].t : null, last: lines.length ? lines[lines.length - 1].msg : "" };
+  let endI = -1;
+  lines.forEach((l, i) => {
+    let m;
+    if (!st.asked && (m = l.msg.match(/^applying:\s*(.*)$/))) { st.asked = true; st.ids = validIds(logIds(m[1])); }
+    else if ((m = l.msg.match(/^on:\s*(.*)$/))) st.on = m[1].trim() === "none" ? [] : logIds(m[1]);
+    else if ((m = l.msg.match(/^not on:\s*([^(]*)/))) st.off = logIds(m[1]);
+    if (l.msg === "DONE" || /^FAILED:/.test(l.msg)) endI = i;
+  });
+  if (endI >= 0) {
+    const e = lines[endI];
+    st.endT = e.t; st.endI = endI;
+    if (e.msg === "DONE") st.end = "done";
+    else { st.end = "failed"; st.reason = e.msg.replace(/^FAILED:\s*/, ""); }
+  }
+  return st;
+}
+function resultKey(lg, st) {
+  const boot = lg.bootId || "boot" + Math.round((lg.now - lg.uptime) / 60);
+  if (st.end) return boot + "|" + st.endT + "|" + (st.end === "done" ? "DONE" : "FAILED: " + st.reason);
+  return boot + "|" + st.t0 + "|unfinished";
+}
+
+const S = { probe: null, sel: new Set(), busy: false, pollTimer: null, saved: false, stays: STAYS_FALLBACK, progressIds: [], cat: "all" };
+
+const NOTICE_SYM = { ok: "check_circle", warn: "warning", err: "error", info: "info" };
+function dismissBtn(onclick) { return h("button", { class: "x", type: "button", "aria-label": "Dismiss", onclick }, sym("close")); }
+function errorCard(title, detail, actions) {
+  const card = h("div", { class: "notice err", role: "alert" },
+    h("div", { class: "notice-head" }, sym("error", "fill"), h("h3", { text: title }),
+      actions === "fatal" ? null : dismissBtn(() => card.remove())),
+    detail ? h("pre", { text: detail }) : null);
+  if (Array.isArray(actions) && actions.length) card.append(h("div", { class: "actions" }, actions));
+  return card;
+}
+function showError(title, r) {
+  const box = $("errors");
+  box.prepend(errorCard(title, detailOf(r)));
+  box.scrollIntoView({ block: "nearest" });
+}
+function showNote(title, text) {
+  const box = $("errors");
+  const card = h("div", { class: "notice warn", role: "status" },
+    h("div", { class: "notice-head" }, sym("history"), h("h3", { text: title }), dismissBtn(() => card.remove())),
+    h("p", { text }));
+  box.prepend(card);
+  box.scrollIntoView({ block: "nearest" });
+}
+function lastLogDetails() {
+  const pre = h("pre", { text: "Loading..." });
+  const d = h("details", {}, h("summary", { text: "Show the last apply's log" }), h("div", { class: "inner" }, pre));
+  d.addEventListener("toggle", async () => {
+    if (!d.open) return;
+    pre.textContent = "Loading...";
+    const r = await exec("cat " + LOG + " 2>/dev/null; true", 10000);
+    pre.textContent = r.errno !== 0 ? "Couldn't read the log:\n" + detailOf(r) : (r.stdout.trim() || "The log is empty.");
+  });
+  return d;
+}
+function showFatal(e) {
+  immersive(false);
+  $("loading").hidden = true; $("main").hidden = true; $("progress").hidden = true;
+  const box = $("fatal"); box.textContent = "";
+  if (!hasKsu()) {
+    box.append(errorCard("KernelSU isn't available",
+      "This page talks to the phone through KernelSU's WebUI bridge (window.ksu), and it isn't here.\n\nOpen it from the KernelSU app: Modules > S25 Ultra Tweaks > the WebUI button.", "fatal"));
+    return;
+  }
+  const c = errorCard(e.title || "Something went wrong", detailOf(e.r) || String(e.message || e), "fatal");
+  c.append(h("div", { class: "actions" },
+    h("button", { class: "btn", type: "button", text: "Try again", onclick: () => { box.textContent = ""; init(); } }),
+    h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: onReport })),
+    lastLogDetails());
+  box.append(c);
+}
+
+let modals = 0;
+function modal(open) {
+  modals = Math.max(0, modals + (open ? 1 : -1));
+  const w = document.querySelector(".wrap");
+  if (modals) { w.setAttribute("inert", ""); w.setAttribute("aria-hidden", "true"); }
+  else { w.removeAttribute("inert"); w.removeAttribute("aria-hidden"); }
+}
+function confirmDialog({ title, body, ok, danger }) {
+  return new Promise(resolve => {
+    const root = $("dialog-root");
+    const prevFocus = document.activeElement;
+    const close = v => {
+      root.textContent = ""; document.removeEventListener("keydown", onKey); modal(false);
+      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      resolve(v);
+    };
+    const onKey = e => { if (e.key === "Escape") close(false); };
+    const okBtn = h("button", { class: "btn " + (danger ? "danger-fill" : "primary"), type: "button", text: ok || "OK", onclick: () => close(true) });
+    const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "dlg-t" },
+      h("h3", { id: "dlg-t", text: title }), body,
+      h("div", { class: "actions" }, h("button", { class: "btn ghost", type: "button", text: "Cancel", onclick: () => close(false) }), okBtn));
+    const scrim = h("div", { class: "scrim", onclick: e => { if (e.target === scrim) close(false); } }, dlg);
+    root.append(scrim);
+    modal(true);
+    document.addEventListener("keydown", onKey);
+    okBtn.focus();
+  });
+}
+function busyDialog(title, note) {
+  const root = $("dialog-root"), t0 = Date.now(), prevFocus = document.activeElement;
+  const secs = h("span", { class: "small", "aria-hidden": "true", text: "0 s" });
+  const noteEl = h("p", { class: "small", text: note || "", hidden: !note });
+  const dlg = h("div", { class: "dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "busy-t", "aria-busy": "true", tabindex: "-1" },
+    h("div", { class: "busy-row" }, h("div", { class: "spinner", "aria-hidden": "true" }), h("span", { id: "busy-t", text: title })),
+    noteEl, secs);
+  const scrim = h("div", { class: "scrim" }, dlg);
+  root.append(scrim);
+  modal(true);
+  dlg.focus();
+  const timer = setInterval(() => { secs.textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 1000);
+  const close = () => { clearInterval(timer); scrim.remove(); modal(false); if (prevFocus && prevFocus.focus) prevFocus.focus(); };
+  close.note = text => { if (noteEl.textContent !== text) noteEl.textContent = text; noteEl.hidden = !text; };
+  return close;
+}
+
+function renderHeader(p) {
+  const v = $("version");
+  if (p.version) { v.textContent = "Module " + p.version + "."; v.hidden = false; }
+  const ph = p.phone || {};
+  const line = [ph.model, ph.firmware ? "software " + ph.firmware : "", ph.csc, ph.android ? "Android " + ph.android : ""].filter(Boolean).join(", ");
+  $("phone").textContent = line ? line + "." : "";
+}
+
+function tweakInfo(id) { return (S.probe && S.probe.tweaks || []).find(t => t.id === id) || { id, available: false, why: "not reported by the module", active: false }; }
+function available(id) { return !!tweakInfo(id).available; }
+function isActive(id) { return !!tweakInfo(id).active; }
+function savedPicks(p) { return validIds(String((p && p.picked) || "").trim().split(/\s+/).filter(Boolean)); }
+
+function initialSelection(p) {
+  return new Set(savedPicks(p).filter(available));
+}
+
+function rowOf(id) { return { id, name: NAME[id] || id, ids: [id] }; }
+function rowsOf(ids) {
+  const out = [], seen = new Set();
+  for (const id of ids) { const r = rowOf(id); if (!seen.has(r.id)) { seen.add(r.id); out.push(r); } }
+  return out;
+}
+const ROWS = rowsOf(IDS);
+function catRows(cat) { return ROWS.filter(r => TWEAK[r.ids[0]].cat === cat); }
+
+function rowState(r) {
+  const av = r.ids.filter(available);
+  if (!av.length) return ["", ""];
+  const sel = av.filter(i => S.sel.has(i)), act = r.ids.filter(isActive), tried = triedOff();
+  if (sel.length && act.length) return ["on", "On"];
+  if (sel.length && sel.every(i => i in tried)) {
+    const why = tried[sel[0]];
+    return ["unavail", "Didn't turn on at the last apply" + (why ? ": " + why : "")];
+  }
+  if (sel.length) return ["pending", "Turns on when you apply"];
+  if (act.length) {
+    const t = TWEAK[r.ids[0]];
+    if (notOurs(r)) return ["on", "On"];
+    if (t.persist === "remove" && !t.keeps) return ["later", "Stays installed: an apply doesn't remove it"];
+    if (act.every(i => S.stays.includes(i))) return ["later", "Turns off when the phone restarts"];
+    return ["off", "Turns off when you apply"];
+  }
+  return ["", ""];
+}
+function restartText(t) {
+  if (t.persist === "remove" && !t.keeps) return "Stays installed after a restart, also when you turn it off. Removing the module removes it.";
+  if (t.persist === "unpick" && !t.keeps) return "Stays on after a restart, until you turn it off and apply.";
+  const rest = autostartOn() ? "A restart turns it off, and \"Turn features back on after a restart\" turns it back on."
+    : "A restart turns it off, unless \"Turn features back on after a restart\" is on.";
+  return t.keeps ? rest + " " + t.keeps.charAt(0).toUpperCase() + t.keeps.slice(1) + (t.persist === "remove" ? " stays until the module is removed." : " stays until you turn it off and apply.") : rest;
+}
+function autostartOn() { return !!(S.probe && S.probe.autostart); }
+function whyText(r) {
+  const out = r.ids.filter(i => !available(i));
+  if (!out.length) return "";
+  const first = out.map(tweakInfo).find(i => i.why);
+  return "Not available: " + (first ? first.why : "this phone can't take it");
+}
+const H5_PRESETS = [
+  { val: "5180-5240", label: "Auto 36-48 (BY/EU)" },
+  { val: "36", label: "Ch 36" },
+  { val: "40", label: "Ch 40" },
+  { val: "44", label: "Ch 44" },
+  { val: "48", label: "Ch 48" },
+  { val: "5180-5240 5745-5825", label: "Auto all non-DFS" },
+  { val: "stock", label: "Stock (149)" }
+];
+function h5ConfigBox() {
+  const cur = (S.probe && S.probe.h5 && S.probe.h5.freq) || "5180-5240";
+  const supported = !(S.probe && S.probe.h5 && S.probe.h5.hostapd === false);
+  const inp = h("input", { type: "text", id: "h5-freq-in", size: "1", value: cur, placeholder: "5180-5240 or 36", spellcheck: "false", autocomplete: "off" });
+  const presets = h("div", { class: "h5-presets" });
+  const syncPressed = v => {
+    for (const b of presets.children) b.setAttribute("aria-pressed", String(b.dataset.val === v));
+  };
+  const saveFreq = async v => {
+    const clean = String(v || "").trim().replace(/\s+/g, " ");
+    if (!/^(stock|[0-9][0-9 -]{0,79})$/.test(clean)) {
+      toast("Use MHz ranges/list (e.g. 5180-5240), a 5 GHz channel (e.g. 36), or stock");
+      return;
+    }
+    const r = await exec(TW + " hotspot5g-set freq '" + clean + "'", 10000);
+    if (r.errno !== 0) { showError("Couldn't save 5 GHz channel/freqlist", r); return; }
+    const saved = (r.stdout || "").trim() || clean;
+    if (S.probe && S.probe.h5) S.probe.h5.freq = saved;
+    inp.value = saved; syncPressed(saved);
+    toast("5 GHz set to " + saved + " (toggle Mobile Hotspot to use)");
+  };
+  for (const p of H5_PRESETS) {
+    presets.append(h("button", { class: "fchip", type: "button", "data-val": p.val, "aria-pressed": String(cur === p.val),
+      onclick: () => saveFreq(p.val) }, sym("check"), p.label));
+  }
+  const btn = h("button", { class: "btn", type: "button", text: "Save", onclick: () => saveFreq(inp.value) });
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveFreq(inp.value); } });
+  return h("div", { class: "h5-cfg" },
+    h("span", { class: "h5-cfg-label", text: "5 GHz hotspot channels / frequency list (MHz)" }),
+    presets,
+    h("div", { class: "h5-row" }, inp, btn),
+    h("span", { class: "h5-hint", text: supported
+      ? "Enter MHz ranges/list for auto-select (e.g. 5180-5240 or 5180 5220) or a single 5 GHz channel (36, 40, 44, 48). Changes apply on the next hotspot toggle."
+      : "No hostapd patch for this firmware in bundled payloads; 5 GHz stays on stock ch 149." }));
+}
+function moreBox(r) {
+  const t = TWEAK[r.id], dl = h("dl", {});
+  const add = (k, v) => { if (v) dl.append(h("dt", { text: k }), h("dd", { text: v })); };
+  add("Where", (WHERE[r.id] || [])[1]);
+  add("Restart", restartText(t));
+  if (S.stays.includes(t.id)) add("Turning off", "When you turn it off, it stays on until the phone restarts.");
+  if (t.exp) add("Status", "Experimental: not fully tested. Turn it off if something looks wrong.");
+  const box = h("div", { class: "more", id: "more-" + r.id, hidden: true }, dl);
+  if (r.id === "hotspot5g") box.append(h5ConfigBox());
+  if (t.tech) box.append(h("div", { class: "tech", text: t.tech }));
+  return box;
+}
+function tweakRow(r) {
+  const id = r.id, t = TWEAK[id];
+  const av = available(id), why = whyText(r);
+  const keep = !!(t.persist && !t.keeps);
+  const cb = h("input", { type: "checkbox", class: "switch", id: "tw-" + id, role: "switch",
+    "aria-labelledby": "tw-n-" + id, disabled: !av,
+    onchange: e => onPick(id, e.target.checked) });
+  const refs = ["tw-b-" + id, "tw-d-" + id];
+  const state = h("div", { class: "item-state" },
+    h("span", { class: "state", id: "tw-b-" + id }),
+    t.exp ? h("span", { class: "tag exp", id: "tw-x-" + id, text: "Experimental" }) : null,
+    keep ? h("span", { class: "tag", id: "tw-k-" + id, text: "Stays after a restart" }) : null);
+  if (t.exp) refs.push("tw-x-" + id);
+  if (keep) refs.push("tw-k-" + id);
+  if (why) refs.push("tw-w-" + id);
+  cb.setAttribute("aria-describedby", refs.join(" "));
+  const more = moreBox(r);
+  const text = h("button", { class: "item-text", type: "button", "aria-expanded": "false", "aria-controls": "more-" + id,
+    onclick: e => { const b = e.currentTarget, open = more.hidden; more.hidden = !open; b.setAttribute("aria-expanded", String(open)); } },
+    h("span", { class: "item-name", id: "tw-n-" + id, text: t.name }),
+    h("span", { class: "item-desc", id: "tw-d-" + id, text: t.desc }));
+  const q = [t.name, t.desc, t.tech || "", (WHERE[id] || [])[1] || "", id].join(" ").toLowerCase();
+  return h("div", { class: "item" + (av ? "" : " off"), id: "row-" + id, "data-q": q },
+    h("div", { class: "item-main" }, icon(id, t.cat), text, cb, state, why ? h("div", { class: "why", id: "tw-w-" + id, text: why }) : null),
+    more);
+}
+function renderTweaks() {
+  const box = $("tweaks"); box.textContent = "";
+  for (const c of CATS) {
+    box.append(h("section", { class: "cat", id: "cat-" + c.id, "aria-labelledby": "cat-h-" + c.id },
+      h("h2", { class: "group-title", id: "cat-h-" + c.id, text: c.name }),
+      h("div", { class: "group" }, catRows(c.id).map(tweakRow))));
+  }
+  filterRows();
+  updateRows();
+}
+function updateRows() {
+  for (const r of ROWS) {
+    const cb = $("tw-" + r.id); if (!cb) continue;
+    cb.checked = S.sel.has(r.id);
+    const [cls, text] = rowState(r), b = $("tw-b-" + r.id);
+    b.className = "state" + (cls ? " " + cls : "");
+    if (b.textContent !== text) b.textContent = text;
+  }
+  for (const b of BUNDLES) {
+    const btn = document.querySelector('#bundles [data-bundle="' + b.id + '"]');
+    if (!btn) continue;
+    const av = b.ids.filter(available);
+    btn.disabled = !av.length;
+    btn.setAttribute("aria-pressed", String(av.length > 0 && av.every(i => S.sel.has(i))));
+  }
+  renderTray();
+}
+
+function filterRows() {
+  const words = (($("q") && $("q").value) || "").toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const c of CATS) {
+    const sec = $("cat-" + c.id); if (!sec) continue;
+    let n = 0;
+    const inCat = S.cat === "all" || S.cat === c.id;
+    for (const row of sec.querySelectorAll(".item")) {
+      const hit = inCat && words.every(w => row.dataset.q.includes(w));
+      row.hidden = !hit; if (hit) n++;
+    }
+    sec.hidden = !n; shown += n;
+  }
+  $("no-match").hidden = shown > 0;
+  const cat = CATS.find(c => c.id === S.cat);
+  if (!shown) $("no-match-text").textContent = "Nothing matches \"" + $("q").value.trim() + "\"" + (cat ? " in " + cat.name : "")
+    + ". Try a simpler word, like \"battery\" or \"hotspot\"" + (cat ? ", or show all categories." : ".");
+}
+function renderCatChips() {
+  const box = $("cat-chips"); box.textContent = "";
+  for (const c of [{ id: "all", name: "All" }].concat(CATS)) {
+    box.append(h("button", { class: "fchip", type: "button", "data-cat": c.id, "aria-pressed": String(S.cat === c.id),
+      onclick: e => {
+        S.cat = c.id;
+        for (const b of box.children) b.setAttribute("aria-pressed", String(b.dataset.cat === c.id));
+        filterRows();
+        e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        const top = $("q").getBoundingClientRect().top;
+        if (top < 0) window.scrollBy({ top: top - 72, behavior: "smooth" });
+      } }, sym("check"), c.name));
+  }
+}
+function renderBundles() {
+  const box = $("bundles"); box.textContent = "";
+  box.append(h("span", { class: "bundles-label", text: "Bundles" }));
+  for (const b of BUNDLES) {
+    box.append(h("button", { class: "fchip", type: "button", "data-bundle": b.id, "aria-pressed": "false", title: b.desc,
+      onclick: () => toggleBundle(b) }, sym("check"), b.name));
+  }
+}
+function toggleBundle(b) {
+  const av = b.ids.filter(available);
+  if (!av.length) { toast(b.name + ": none available on this phone"); return; }
+  const allOn = av.every(i => S.sel.has(i));
+  for (const i of av) allOn ? S.sel.delete(i) : S.sel.add(i);
+  updateRows();
+  toast((allOn ? "Cleared " : "Selected ") + b.name + " (" + av.length + ")");
+}
+
+function setPick(id, on) {
+  if (on && !available(id)) return false;
+  if (S.sel.has(id) === on) return false;
+  on ? S.sel.add(id) : S.sel.delete(id);
+  return true;
+}
+function onPick(id, on) {
+  if (on && !available(id)) return;
+  on ? S.sel.add(id) : S.sel.delete(id);
+  updateRows();
+}
+function selectedIds() { return IDS.filter(i => S.sel.has(i)); }
+
+function notOurs(r, saved) { const t = TWEAK[r.ids[0]]; return t.persist === "unpick" && !(saved || savedPicks(S.probe)).includes(r.id); }
+function triedOff() {
+  const lg = S.log; if (!lg || !lg.lines) return {};
+  const st = parseLog(lg.lines); if (st.end !== "done" || !st.on) return {};
+  const saved = savedPicks(S.probe), out = {};
+  for (const id of st.off) if (saved.includes(id) && !isActive(id)) out[id] = whyOff(id, lg.lines);
+  return out;
+}
+function changes() {
+  const on = [], off = [], saved = savedPicks(S.probe), tried = triedOff();
+  for (const r of ROWS) {
+    const av = r.ids.filter(available), sel = av.filter(i => S.sel.has(i)), act = r.ids.filter(isActive);
+    if (sel.some(i => !isActive(i) && !(i in tried))) on.push(r);
+    else if (act.length && !sel.length && av.length && !notOurs(r, saved) && (act.some(i => !S.stays.includes(i)) || r.ids.some(i => saved.includes(i)))) off.push(r);
+  }
+  return { on, off };
+}
+function chipList(rows, cls) {
+  return h("ul", { class: "chips" + (cls ? " " + cls : "") }, rows.map(r => h("li", { class: "chip" }, icon(r.id, TWEAK[r.ids[0]].cat), h("span", { class: "n", text: r.name }))));
+}
+function shortList(rows, max) {
+  const names = rows.map(r => r.name);
+  return names.length > (max || 4) ? names.slice(0, (max || 4) - 1).join(", ") + " and " + (names.length - (max || 4) + 1) + " more" : listText(names);
+}
+function syncTrayHeight() {
+  const tray = $("tray");
+  if (!tray) return;
+  const idle = tray.dataset.idle === "true";
+  const hPx = idle ? 0 : Math.ceil(tray.firstElementChild.getBoundingClientRect().height || 68) + 12;
+  document.documentElement.style.setProperty("--tray-h", hPx + "px");
+}
+function setTrayOpen(open) {
+  const det = $("tray-details"), tog = $("tray-toggle");
+  if (!det || !tog) return;
+  det.hidden = !open;
+  tog.setAttribute("aria-expanded", String(!!open));
+  requestAnimationFrame(syncTrayHeight);
+}
+function renderTray() {
+  const tray = $("tray"); if (!tray) return;
+  const ids = selectedIds().filter(available), ch = changes(), n = ch.on.length + ch.off.length;
+  const sent = $("tray-sentence"), fx = $("tray-effects"), b = $("apply");
+  const sum = $("tray-summary"), wico = $("tray-warn-ico");
+  sent.textContent = ""; fx.textContent = "";
+  tray.dataset.idle = n ? "false" : "true";
+  if (!n) setTrayOpen(false);
+  if (ch.on.length) sent.append(h("div", {}, h("span", { class: "verb-on", text: "Turns on (" + ch.on.length + ")" }), chipList(ch.on)));
+  if (ch.off.length) sent.append(h("div", {}, h("span", { class: "verb-off", text: "Turns off (" + ch.off.length + ")" }), chipList(ch.off, "off")));
+  const warn = n ? planWarnings(ids) : { restart: false, items: [] };
+  if (n) for (const x of warn.items) fx.append(h("li", { text: x }));
+  if (sum) {
+    const parts = [];
+    if (ch.on.length) parts.push("+" + ch.on.length + " on");
+    if (ch.off.length) parts.push("-" + ch.off.length + " off");
+    sum.textContent = parts.join(", ");
+  }
+  if (wico) wico.hidden = !warn.restart;
+  b.disabled = S.busy;
+  b.replaceChildren(sym(n ? "done_all" : "replay"), n ? "Apply (" + n + ")" : ids.length ? "Apply again" : "Apply");
+  const init = initialSelection(S.probe || {});
+  $("undo").hidden = !n || (init.size === S.sel.size && [...init].every(i => S.sel.has(i)));
+  $("reapply").disabled = S.busy;
+  $("reapply").textContent = ids.length ? "Apply again" : "Apply";
+  requestAnimationFrame(syncTrayHeight);
+}
+function updateApply() { renderTray(); }
+
+function recommendedRows() { return rowsOf(RECOMMENDED).filter(r => r.ids.some(available)); }
+function renderStarter() {
+  const n = recommendedRows().length;
+  $("starter").hidden = !n || S.saved || IDS.some(isActive) || S.sel.size > 0 || store(STARTER_KEY) === "hidden";
+  $("pick-rec").textContent = "Pick the " + n + " we recommend";
+  $("starter-p").textContent = "These " + n + " are tested and safe to try: " + shortList(recommendedRows(), 9) + ". You can turn any of them off later.";
+}
+function onPickRecommended() {
+  for (const r of recommendedRows()) setPick(r.id, true);
+  $("starter").hidden = true;
+  updateRows();
+}
+
+function renderAutostart() {
+  const p = S.probe, sw = $("autostart");
+  sw.checked = !!p.autostart;
+  const picked = savedPicks(p);
+  $("as-desc").textContent = picked.length
+    ? "About a minute after the phone starts, re-applies what you last applied (" + namesOf(picked) + ")."
+    : S.saved ? "About a minute after the phone starts, re-applies what you last applied. Your last apply had nothing picked."
+    : "About a minute after the phone starts, re-applies what you last applied. Nothing has been applied yet.";
+}
+function renderPersistHint() {
+  const kept = kind => listText(TWEAKS.filter(t => t.persist === kind).map(t => t.keeps || t.name));
+  const u = kept("unpick"), r = kept("remove"), parts = [];
+  if (u) parts.push(u + ", which stay until you turn them off and apply");
+  if (r) parts.push(r + ", which stay until the module is removed");
+  $("persist-hint").textContent = parts.length
+    ? "A restart turns everything off except: " + parts.join("; and ") + "."
+    : "A restart turns everything off.";
+}
+
+function deadHelpers() {
+  const d = S.probe && S.probe.dead;
+  return Array.isArray(d) ? d.map(x => HELPERS[x] || String(x)).filter(Boolean) : [];
+}
+function renderAlerts() {
+  const box = $("alerts"); box.textContent = "";
+  const dead = deadHelpers();
+  if (dead.length) {
+    const one = dead.length === 1, names = listText(dead);
+    box.append(h("div", { class: "notice warn", role: "status" },
+      h("div", { class: "notice-head" }, sym("warning", "fill"), h("h3", { text: one ? "A helper isn't running" : "Some helpers aren't running" })),
+      h("p", { text: names.charAt(0).toUpperCase() + names.slice(1) + " should be running for your applied picks but " + (one ? "isn't" : "aren't") + ". Apply again to start " + (one ? "it." : "them.") }),
+      h("div", { class: "actions" }, h("button", { class: "btn primary", type: "button", text: "Apply again", onclick: () => onApply(true) }))));
+  }
+  if (S.probe.module === false) box.append(h("div", { class: "notice info", role: "status" }, h("p", { class: "small", text: "Running outside the module directory." })));
+}
+
+function renderOnCount() {
+  const n = rowsOf((S.probe.tweaks || []).filter(t => t.active).map(t => t.id).filter(i => TWEAK[i])).length, el = $("on-count");
+  el.textContent = "";
+  if (n) el.append(h("strong", { text: plural(n, "feature") + " on" }), " right now");
+  else el.textContent = "Nothing is on right now";
+  el.hidden = false;
+}
+
+function showLoading() {
+  stopPolling(); immersive(false);
+  $("fatal").textContent = "";
+  $("top").hidden = false; $("banner").hidden = false; $("errors").hidden = false;
+  $("loading").hidden = false; $("main").hidden = true; $("progress").hidden = true;
+}
+function showMain() {
+  stopPolling(); immersive(false);
+  $("top").hidden = false; $("banner").hidden = false; $("errors").hidden = false;
+  $("loading").hidden = true; $("progress").hidden = true; $("main").hidden = false;
+  requestAnimationFrame(syncTrayHeight);
+}
+
+function resultList(on, off, own, prev) {
+  const items = [];
+  for (const r of rowsOf(on)) items.push(h("li", {}, h("span", { class: "state on", text: namesOf(r.ids.filter(i => on.includes(i))) }),
+    h("span", { class: "where", text: (WHERE[r.id] || [])[1] || "Nothing to set." })));
+  for (const id of off) items.push(h("li", {}, h("span", { class: "state unavail", text: NAME[id] || id }),
+    h("span", { class: "why", text: "Didn't turn on: " + (whyOff(id, own) || "the log gives no reason") })));
+  for (const r of rowsOf((prev || []).filter(i => !on.includes(i) && !off.includes(i)))) {
+    const t = TWEAK[r.ids[0]], stays = r.ids.every(i => S.stays.includes(i));
+    items.push(h("li", {}, h("span", { class: "state unavail", text: r.name }),
+      h("span", { class: "where", text: t.persist === "remove" && !t.keeps ? "Turned off. It stays installed: an apply doesn't remove it."
+        : stays ? "Turned off. It stays on until the phone restarts." : "Turned off." })));
+  }
+  return items.length ? h("ul", { class: "result-list" }, items) : null;
+}
+function logPre(lines) {
+  return h("details", {}, h("summary", { text: "Show log" }),
+    h("div", { class: "inner" }, h("pre", { text: lines.map(l => l.msg).join("\n") || "(empty)" })));
+}
+function ago(sec) {
+  if (sec < 90) return "just now";
+  if (sec < 3600) return Math.round(sec / 60) + " min ago";
+  return Math.round(sec / 3600) + " h ago";
+}
+function badLine(msg) { return /^FAILED:/.test(msg) || /: warning:/.test(msg) || /\bskipped\b/.test(msg) || /^not on:/.test(msg); }
+function whyOff(id, lines) {
+  const own = [];
+  for (const l of lines) {
+    const m = l.msg.match(/^([a-z0-9/]+): (.*)$/);
+    if (!m) continue;
+    const keys = m[1].split("/");
+    if (keys.includes(id)) own.push(m[2]);
+  }
+  const bad = a => a.filter(x => /\bskipped\b|^warning:/.test(x));
+  const said = bad(own).length ? bad(own) : own.length ? own.slice(-1) : [];
+  return said.map(x => x.replace(/^(skipped|warning): /, "")).join("; ");
+}
+function resultView(st, lines, asked, banner) {
+  const known = !!st.on;
+  const on = known ? st.on : st.ids.length ? st.ids : asked || [], off = known ? st.off : [];
+  const n = rowsOf(on).length, m = rowsOf(on.concat(off)).length;
+  const v = { on, off, cls: "ok", title: known ? (n === 1 ? "Turned on" : n === 2 ? "Both turned on" : "All " + n + " turned on") : "Applied", tail: "", status: "Done", nodes: [] };
+  if (off.length) {
+    v.cls = "warn";
+    v.title = on.length ? n + " of " + m + " turned on" : "None of the picked features turned on";
+    v.tail = on.length ? ", except " + plural(rowsOf(off).length, "feature") : ", but no picked feature is on";
+    v.status = "Done" + v.tail;
+  } else if (known && !on.length) v.title = "Applied with nothing picked";
+  if (known && !on.length && !off.length) v.nodes.push(h("p", { text: "Nothing is picked now. What an apply can't turn off stays on until the phone restarts." }));
+  else if (on.length && banner) v.nodes.push(h("p", { class: "small", text: n > 6 ? plural(n, "feature") + " on." : "On: " + namesOf(on) + "." }));
+  else if (on.length) v.nodes.push(h("p", { class: "small", text: "Here's where to find " + (n === 1 ? "it" : "them") + "." }));
+  const own = st.endI >= 0 ? lines.slice(0, st.endI) : lines;
+  const ul = resultList(on, off, own, banner ? null : S.progressPrev);
+  if (ul && banner) v.nodes.push(h("details", {}, h("summary", { text: off.length ? "What turned on, and why the rest didn't" : "Where to find them" }), ul));
+  else if (ul) v.nodes.push(ul);
+  return v;
+}
+function maybeBanner(lg) {
+  const box = $("banner"); box.textContent = "";
+  if (!lg || !lg.thisBoot || !lg.lines.length) return;
+  const st = parseLog(lg.lines);
+  const key = resultKey(lg, st);
+  if (store(DISMISS_KEY) === key) return;
+  const since = st.endT != null && lg.uptime ? lg.uptime - st.endT : lg.now && lg.mtime ? lg.now - lg.mtime : null;
+  const when = since == null ? "" : " " + ago(Math.max(0, since));
+  let cls, title, body = [];
+  if (st.end === "done") {
+    const v = resultView(st, lg.lines, [], true);
+    cls = v.cls; title = "Last apply finished" + when + v.tail; body = v.nodes;
+  } else if (st.end === "failed") {
+    cls = "err"; title = "Last apply failed" + when;
+    body.push(h("p", { text: st.reason || "(no reason given)" }));
+  } else {
+    cls = "warn"; title = "The last apply didn't finish";
+    body.push(h("p", { text: "It stopped after: " + (st.last || "(nothing)") }));
+  }
+  body.push(logPre(lg.lines));
+  const card = h("div", { class: "notice " + cls, role: "status" },
+    h("div", { class: "notice-head" }, sym(NOTICE_SYM[cls], "fill"), h("h3", { text: title }),
+      dismissBtn(() => { store(DISMISS_KEY, key); card.remove(); })),
+    body);
+  box.append(card);
+}
+
+function bridgeCall(names, arg) {
+  if (!hasKsu()) return false;
+  for (const n of names) {
+    try { if (typeof ksu[n] === "function") { ksu[n](arg); return true; } } catch (e) {}
+  }
+  return false;
+}
+function edgeToEdge() {
+  try { return !!getComputedStyle(document.documentElement).getPropertyValue("--safe-area-inset-top").trim(); } catch (e) { return false; }
+}
+let immersed = false, popGuard = false;
+function immersive(on) {
+  on = !!on;
+  if (on === immersed) return;
+  immersed = on;
+  document.body.classList.toggle("applying", on);
+  $("shield").hidden = !on;
+  if (on) $("p-details").setAttribute("inert", ""); else $("p-details").removeAttribute("inert");
+  if (on) {
+    bridgeCall(["fullScreen"], true);
+    if (!(history.state && history.state.s25t === "apply")) try { history.pushState({ s25t: "apply" }, ""); } catch (e) {}
+  } else {
+    const e2e = edgeToEdge();
+    if (bridgeCall(["fullScreen"], false) && e2e) bridgeCall(["enableEdgeToEdge", "enableInsets"], true);
+    if (history.state && history.state.s25t === "apply") { popGuard = true; try { history.back(); } catch (e) { popGuard = false; } }
+  }
+}
+window.addEventListener("popstate", () => {
+  if (popGuard) { popGuard = false; return; }
+  if (!immersed) return;
+  try { history.pushState({ s25t: "apply" }, ""); } catch (e) {}
+  toast("The apply is still running. Leave the phone until it's done.");
+});
+
+const DEAD_MS = 5000;
+let pollN = 0, pollFails = 0, startedAt = 0, deadN = 0, deadAt = 0, shownLog = [];
+let pollGen = 0;
+function stopPolling() { pollGen++; if (S.pollTimer) clearTimeout(S.pollTimer); S.pollTimer = null; }
+
+function showProgress(opts) {
+  opts = opts || {};
+  stopPolling();
+  $("banner").textContent = "";
+  $("top").hidden = true; $("banner").hidden = true; $("errors").hidden = true;
+  $("loading").hidden = true; $("main").hidden = true; $("progress").hidden = false;
+  $("p-result").textContent = ""; $("p-back").hidden = true;
+  $("p-log").textContent = ""; $("p-log").classList.add("live"); shownLog = [];
+  setStatus("running", opts.resumed ? "An apply is running..." : "Starting...");
+  setStep(null);
+  const note = ["Don't touch the phone until it's done.", opts.note, opts.warn != null ? opts.warn : CONFIRM_TEXT].filter(Boolean).join(" ");
+  $("p-note").textContent = note; $("p-note-box").hidden = !note;
+  $("p-title").textContent = opts.title || "Applying";
+  $("p-details").open = true;
+  setWave(0);
+  immersive(true);
+  S.progressIds = opts.ids || [];
+  const pc = $("p-chips"); pc.textContent = "";
+  if (opts.on && opts.on.length) pc.append(h("span", { class: "verb-on", text: "Turning on" }), chipList(opts.on));
+  if (opts.off && opts.off.length) pc.append(h("span", { class: "verb-off", text: "Turning off", style: "margin-top:10px" }), chipList(opts.off, "off"));
+  S.progressRestart = !!opts.restart; S.progressPrev = opts.prev || null;
+  shownStages = ""; setStages(null, []);
+  pollN = 0; pollFails = 0; deadN = 0; deadAt = 0; startedAt = Date.now();
+  window.scrollTo(0, 0);
+  if (!opts.starting) poll();
+}
+function setWave(frac, end) {
+  const w = $("p-wave"), a = $("p-wave-a"), pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  a.style.width = "calc(" + pct + "% - " + Math.round(pct * 0.1) + "px)";
+  w.setAttribute("aria-valuenow", String(pct));
+  w.classList.toggle("full", pct >= 100);
+  w.classList.toggle("flat", !!end);
+  w.classList.toggle("failed", end === "failed");
+  w.classList.toggle("partial", end === "stopped");
+}
+function setStatus(kind, text, secs) {
+  const tx = $("p-status-text");
+  $("p-spin").hidden = kind !== "running";
+  if (tx.textContent !== text) tx.textContent = text;
+  $("p-secs").textContent = secs == null ? "" : "(" + secs + " s)";
+  $("p-status").style.color = kind === "done" ? "var(--ok)" : kind === "failed" ? "var(--err)" : kind === "stopped" || kind === "partial" ? "var(--warn)" : "";
+}
+let shownStages = "";
+function setStages(st, lines, end) {
+  const msgs = lines.map(l => l.msg);
+  const sawRs = msgs.some(m => /^restarting the Android framework/.test(m));
+  const sawBack = msgs.includes("framework back"), sawOn = msgs.some(m => /^on:/.test(m));
+  const list = [];
+  list.push(["setup", "Setting things up", msgs.some(m => FRIENDLY[0][0].test(m)) && !sawRs ? FRIENDLY[0][1] + "." : ""]);
+  if (sawRs || S.progressRestart) list.push(["restart", "Restarting Android", "The screen goes black for about 20 seconds. That's normal."]);
+  list.push(["check", "Checking that each feature is on"]);
+  const at = k => list.findIndex(x => x[0] === k);
+  const cur = end === "done" ? list.length : sawOn || sawBack ? at("check") : sawRs ? at("restart") : at("setup");
+  const key = list.map(x => x[0] + (x[2] ? "+" : "")).join() + "|" + cur + "|" + (end || "");
+  setWave(end === "done" ? 1 : Math.min(cur, list.length - 1) / list.length + 0.5 / list.length, end);
+  if (key === shownStages) return;
+  shownStages = key;
+  const ol = $("p-stages"); ol.textContent = "";
+  list.forEach(([, title, note], k) => {
+    const cls = k < cur ? "done" : k > cur ? "wait" : end ? "fail" : "now";
+    ol.append(h("li", { class: "stage " + cls },
+      h("span", { class: "mark", "aria-hidden": "true" }),
+      h("div", {}, h("div", { class: "stage-title" }, title, h("span", { class: "vh", text: cls === "done" ? ", done" : cls === "now" ? ", in progress" : cls === "fail" ? ", stopped here" : "" })),
+        note && cls === "now" ? h("div", { class: "small muted", text: note }) : null)));
+  });
+}
+const FRIENDLY = [
+  [/^hideksu: compiling the patched jar\b/, "Compiling Android's framework code for Hide KernelSU (once after an update; up to a minute)"],
+];
+function setStep(st) {
+  const el = $("p-step");
+  if (!st || !st.last) { el.hidden = true; el.textContent = ""; return; }
+  const f = FRIENDLY.find(([re]) => re.test(st.last));
+  const text = f ? f[1] : st.last;
+  if (el.textContent !== text) el.textContent = text;
+  el.hidden = false;
+}
+function renderLog(lines) {
+  const ol = $("p-log"), msgs = lines.map(l => l.msg);
+  if (!(shownLog.length <= msgs.length && shownLog.every((m, i) => m === msgs[i]))) shownLog = [];
+  if (!shownLog.length) ol.textContent = "";
+  if (!msgs.length) { ol.append(h("li", { class: "empty", text: "Waiting for the first log line..." })); return; }
+  const atEnd = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 48;
+  const was = ol.querySelector("li.last"); if (was) was.classList.remove("last");
+  for (const msg of msgs.slice(shownLog.length)) {
+    const li = h("li", { text: msg === "DONE" ? "Done" : msg });
+    if (badLine(msg)) li.classList.add("bad");
+    if (msg === "DONE") li.classList.add("good");
+    ol.append(li);
+  }
+  if (ol.lastElementChild) ol.lastElementChild.classList.add("last");
+  shownLog = msgs;
+  if (atEnd) ol.scrollTop = ol.scrollHeight;
+}
+async function poll() {
+  const gen = pollGen;
+  S.pollTimer = null;
+  let lg;
+  try { lg = await readLog(10000); }
+  catch (e) {
+    if (gen !== pollGen) return;
+    pollFails++;
+    setStatus("running", "Can't read the log right now (" + (e.r && e.r.timeout ? "no answer" : "error") + "), retrying...");
+    if (pollFails >= 20) { setStatus("stopped", "The progress log can't be read"); finishView(); showErrorIn($("p-result"), e); return; }
+    S.pollTimer = setTimeout(poll, POLL_MS);
+    return;
+  }
+  if (gen !== pollGen) return;
+  pollFails = 0;
+  const st = parseLog(lg.lines);
+  renderLog(lg.lines);
+  if (st.end === "done") { done(st, lg); return; }
+  if (st.end === "failed") { failed(st, lg); return; }
+  const t0 = lg.lines.length && lg.lines[0].t != null ? lg.lines[0].t : null;
+  const secs = Math.max(0, Math.round(t0 != null && lg.uptime ? lg.uptime - t0 : (Date.now() - startedAt) / 1000));
+  setStatus("running", st.last ? "Working..." : "Starting...", secs);
+  setStep(st);
+  setStages(st, lg.lines);
+  pollN++;
+  let alive = lg.applying;
+  if (alive == null && pollN % 8 === 0) {
+    try { alive = !!(await probe()).applying; } catch (e) {}
+    if (gen !== pollGen) return;
+  }
+  if (alive === false) {
+    if (!deadN++) deadAt = Date.now();
+    if (deadN >= 2 && Date.now() - deadAt >= DEAD_MS && await stopped(st)) return;
+  } else if (alive === true) deadN = 0;
+  S.pollTimer = setTimeout(poll, POLL_MS);
+}
+async function stopped(st) {
+  const gen = pollGen;
+  let lg = null;
+  try { lg = await readLog(10000); } catch (e) {}
+  if (gen !== pollGen) return true;
+  if (lg) {
+    st = parseLog(lg.lines);
+    renderLog(lg.lines);
+    if (st.end === "done") { done(st, lg); return true; }
+    if (st.end === "failed") { failed(st, lg); return true; }
+    if (lg.applying) { deadN = 0; return false; }
+  }
+  setStatus("stopped", "The apply stopped before it finished");
+  finishView("Apply stopped");
+  setStages(st, lg ? lg.lines : [], "stopped");
+  $("p-details").open = true;
+  $("p-result").append(h("div", { class: "notice warn" }, h("div", { class: "notice-head" }, sym("warning", "fill"), h("h3", { text: "The apply stopped" })),
+    h("p", { text: "It ended without DONE or FAILED. Last step: " + (st.last || "(nothing logged)") }),
+    h("p", { class: "small", text: "Try again, or reboot to go back to stock." })));
+  return true;
+}
+function finishView(title) {
+  immersive(false);
+  $("p-back").hidden = false;
+  $("p-note-box").hidden = true;
+  $("p-title").textContent = title || "Apply finished";
+  $("p-log").classList.remove("live");
+  setStep(null);
+  store(DISMISS_KEY, "");
+}
+function done(st, lg) {
+  const v = resultView(st, lg.lines, S.progressIds, false);
+  setStatus(v.off.length ? "partial" : "done", v.status);
+  finishView("Apply finished");
+  $("p-details").open = false;
+  setStages(st, lg.lines, "done");
+  store(DISMISS_KEY, resultKey(lg, st));
+  $("p-result").append(h("div", { class: "notice " + v.cls, role: "status" }, h("div", { class: "notice-head" }, sym(NOTICE_SYM[v.cls], "fill"), h("h3", { text: v.title })), v.nodes));
+}
+function failed(st, lg) {
+  setStatus("failed", "Failed");
+  finishView("Apply failed");
+  setStages(st, lg.lines, "failed");
+  $("p-details").open = true;
+  store(DISMISS_KEY, resultKey(lg, st));
+  $("p-result").append(h("div", { class: "notice err", role: "alert" },
+    h("div", { class: "notice-head" }, sym("error", "fill"), h("h3", { text: "The apply failed" })), h("p", { text: st.reason || "(no reason given)" }),
+    h("p", { class: "small", text: "Anything already applied stays until a reboot." }),
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "Make a bug report", onclick: e => onReport(e) }))));
+}
+function showErrorIn(box, e) { box.append(errorCard(e.title || "Error", detailOf(e.r))); }
+
+function planWarnings(ids) {
+  const all = new Set(ids.concat(IDS.filter(isActive))), w = [];
+  const restart = [...all].some(i => !NO_FRAMEWORK_RESTART.includes(i));
+  if (restart) w.push((ids.length ? "The screen goes black for about 20 seconds while Android restarts." : "If turning something off makes Android restart, the screen goes black for about 20 seconds.")
+    + " This page closes then; open it again to see the result.");
+  else if (all.has("chargewatts")) w.push("The status bar and lock screen restart for a few seconds (Real-time charging speed in watts); Android itself doesn't.");
+  if (all.has("dual5g") || all.has("modemboost")) w.push("Modem EFS tweaks restart the modem once (about 15 seconds without signal) when modem files change.");
+  const items = w.slice(), ch = changes();
+  const keeps = ch.on.filter(r => TWEAK[r.id].persist && !TWEAK[r.id].keeps);
+  if (keeps.length) items.push(shortList(keeps) + (keeps.length > 1 ? " stay" : " stays") + " on after a restart, until you turn " + (keeps.length > 1 ? "them" : "it") + " off.");
+  const later = ch.off.filter(r => r.ids.filter(isActive).every(i => S.stays.includes(i)));
+  if (later.length) items.push(shortList(later) + (later.length > 1 ? " stay" : " stays") + " on until the phone restarts.");
+  const gone = rowsOf(IDS.filter(i => !available(i) && savedPicks(S.probe).includes(i)));
+  if (gone.length) items.push(shortList(gone) + " can't turn on now, so the apply goes without " + (gone.length > 1 ? "them." : "it."));
+  return { restart, items, text: w.join(" ") || "Android doesn't need to restart for this." };
+}
+function planBody(ids, warn) {
+  const picked = new Set(ids), body = h("div", {});
+  const row = (label, text, note) => { if (text) body.append(h("p", { class: "sel" }, h("strong", { text: label + ": " }), text + (note ? " (" + note + ")" : "") + ".")); };
+  const kept = kind => listText(TWEAKS.filter(t => t.persist === kind && (picked.has(t.id) || (kind === "remove" && isActive(t.id)))).map(t => t.keeps || t.name));
+  if (!ids.length) body.append(h("p", { text: "This saves an empty selection and turns off what an apply can. It isn't \"turn everything off\": what is listed as off only after a restart stays on until then."
+    + (S.probe && S.probe.autostart ? " \"Turn features back on after a restart\" then has nothing to turn on." : "") }));
+  row("Turns on", namesOf(ids.filter(i => !isActive(i))));
+  row("Already on, applied again", namesOf(ids.filter(isActive)));
+  const unpicked = IDS.filter(i => isActive(i) && !picked.has(i) && available(i) && !notOurs(rowOf(i)) && !(TWEAK[i].persist === "remove" && !TWEAK[i].keeps));
+  row("Turns off", namesOf(unpicked.filter(i => !S.stays.includes(i))), "where an apply can; anything left goes at the next restart");
+  row("Off only after a restart", namesOf(unpicked.filter(i => S.stays.includes(i))));
+  row("Stays on after a restart", kept("unpick"), "turn it off and apply to undo");
+  row("Stays until the module is removed", kept("remove"));
+  row("Left out, not available now", namesOf(IDS.filter(i => !available(i) && (S.sel.has(i) || savedPicks(S.probe).includes(i)))));
+  body.append(h("p", { text: warn.text }));
+  return body;
+}
+async function applyStarted(ids) {
+  try {
+    const lg = await readLog(10000);
+    if (lg.applying) return true;
+    const st = parseLog(lg.lines);
+    return lg.thisBoot && st.asked && st.ids.join(" ") === ids.join(" ") && st.t0 != null && lg.uptime - st.t0 < 120;
+  } catch (e) { return false; }
+}
+async function onApply(full) {
+  if (S.busy) return;
+  const ids = selectedIds().filter(available), warn = planWarnings(ids);
+  const n = changes(), nc = n.on.length + n.off.length, prev = IDS.filter(isActive);
+  if (!(await confirmDialog({ title: !ids.length ? "Apply with nothing picked?" : nc ? "Apply " + plural(nc, "change") + "?" : "Apply again?", body: planBody(ids, warn), ok: "Apply" }))) return;
+  const po = { ids, warn: warn.text, restart: warn.restart, prev, on: n.on, off: n.off, title: nc ? "Applying " + plural(nc, "change") : "Applying" };
+  S.busy = true; updateApply();
+  showProgress(Object.assign({}, po, { starting: true }));
+  const r = await exec(TW + ' start "' + ids.join(" ") + '"' + (full === true ? " full" : ""), 20000);
+  const found = (r.timeout || r.errno === -3) && await applyStarted(ids);
+  S.busy = false; updateApply();
+  if (r.errno === 3) { toast("An apply is already running"); showProgress({ resumed: true, note: "An apply was already running, so this shows its progress." }); return; }
+  if (r.errno !== 0) {
+    if (found) { showProgress(Object.assign(po, { resumed: true })); return; }
+    immersive(false); showMain();
+    showError(r.timeout ? "Starting the apply timed out" : "Couldn't start the apply", r);
+    return;
+  }
+  showProgress(po);
+}
+
+async function onAutostart(e) {
+  const sw = e.target, want = sw.checked;
+  sw.disabled = true;
+  const r = await exec(TW + " autostart " + (want ? "on" : "off"), 15000);
+  sw.disabled = false;
+  if (r.errno !== 0) { sw.checked = !want; showError("Couldn't change \"Turn features back on after a restart\"", r); return; }
+  const out = r.stdout.trim().split("\n").pop() || "";
+  const on = /^autostart on/.test(out) ? true : /^autostart off/.test(out) ? false : want;
+  sw.checked = on; S.probe.autostart = on;
+  toast(out || (on ? "autostart on" : "autostart off"));
+}
+
+function keepState(s) {
+  S.probe = s.probe; S.saved = s.saved; S.stays = s.stays; S.log = s.log;
+  useTheme(s.theme);
+  renderHeader(s.probe);
+}
+function renderMain() { renderTweaks(); renderAutostart(); renderOnCount(); renderAlerts(); renderStarter(); }
+function applyingNow(s) { return s.log.applying != null ? s.log.applying : !!s.probe.applying; }
+
+async function refresh(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = "Refreshing..."; }
+  try {
+    const s = await fetchState();
+    keepState(s);
+    if (applyingNow(s)) { showProgress({ resumed: true }); return; }
+    renderMain();
+  } catch (e) { showError(e.title, e.r); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = "Refresh"; } }
+}
+
+async function onDual5gRestore(e) {
+  const body = h("div", {},
+    h("p", { text: "This writes back the stock Qualcomm policyman file backed up before Dual SIM 5G was first applied, and restarts the modem (about 15 seconds without signal)." }),
+    h("p", { text: "Use this to revert modem EFS changes directly without running a full apply." }));
+  if (!(await confirmDialog({ title: "Restore Dual 5G modem backup?", body, ok: "Restore", danger: true }))) return;
+  const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Restoring...";
+  const busy = busyDialog("Restoring modem backup...", "Writes the stock policyman file back and restarts the modem (about 15 seconds without signal).");
+  const j = await runJob("dual5g-restore", TW + " dual5g-restore", { maxMs: 90000,
+    joined: () => busy.note("A modem restore started earlier is still running; its result shows here when it ends.") });
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't restore the modem backup", "The modem restore is still running",
+    "It's taking longer than usual. Check tweaks.log or refresh in a moment.")) return;
+  toast(j.out.split("\n").pop() || "Modem backup restored");
+  refresh();
+}
+
+async function onModemBoostRestore(e) {
+  const body = h("div", {},
+    h("p", { text: "This writes back the stock CA prune, LTE RRC feature, and ML1 search files backed up before Modem CA & LTE/5G EFS unlock was first applied, and restarts the modem (about 15 seconds without signal)." }),
+    h("p", { text: "Use this to revert modem EFS changes directly without running a full apply." }));
+  if (!(await confirmDialog({ title: "Restore Modem EFS boost backup?", body, ok: "Restore", danger: true }))) return;
+  const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Restoring...";
+  const busy = busyDialog("Restoring modem EFS backup...", "Writes the stock modem EFS files back and restarts the modem (about 15 seconds without signal).");
+  const j = await runJob("modemboost-restore", TW + " modemboost-restore", { maxMs: 90000,
+    joined: () => busy.note("A modem restore started earlier is still running; its result shows here when it ends.") });
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't restore the modem EFS backup", "The modem restore is still running",
+    "It's taking longer than usual. Check tweaks.log or refresh in a moment.")) return;
+  toast(j.out.split("\n").pop() || "Modem EFS backup restored");
+  refresh();
+}
+
+async function onUnflag(e) {
+  const body = h("div", {},
+    h("p", { text: "This removes the Google Play services flag override added by Galaxy Watch out-of-range battery fix." }),
+    h("p", { text: "It's only needed when you're removing the module for good. A reboot already undoes mount-based tweaks. Play services restarts." }));
+  if (!(await confirmDialog({ title: "Remove Play services flags?", body, ok: "Remove", danger: true }))) return;
+  const b = e.target; b.disabled = true; b.textContent = "Removing...";
+  const r = await exec(TW + " unflag", 60000);
+  b.disabled = false; b.textContent = "Remove";
+  if (r.errno !== 0) { showError("Couldn't remove the flags", r); return; }
+  toast(r.stdout.trim().split("\n").pop() || "Done");
+}
+
+async function runJob(name, cmd, o) {
+  const base = JOB_DIR + "/" + name, files = [".pid", ".rc", ".out", ".err"].map(x => base + x).join(" ");
+  const inner = "echo $$ > " + base + ".pid; echo $$ > /sys/fs/cgroup/cgroup.procs 2>/dev/null; "
+    + cmd + " > " + base + ".out 2> " + base + ".err; rc=$?; [ \"$(cat " + base + ".pid 2>/dev/null)\" = $$ ] && echo $rc > " + base + ".rc";
+  const running = "[ ! -f " + base + ".rc ] && p=$(cat " + base + ".pid 2>/dev/null) && [ -n \"$p\" ] && "
+    + "[ $(( $(date +%s) - $(stat -c %Y " + base + ".pid 2>/dev/null || echo 0) )) -lt " + Math.round(o.maxMs / 500) + " ] && "
+    + "cat /proc/$p/cmdline 2>/dev/null | tr '\\0' ' ' | grep -qF '" + base + ".pid'";
+  const r = await exec("mkdir -p " + JOB_DIR + " && if " + running + "; then echo @@joined; else rm -f " + files + " && "
+    + "{ s=$(command -v setsid); $s sh -c '" + inner + "' </dev/null >/dev/null 2>&1 & echo @@started; }; fi", 15000);
+  if (r.errno !== 0 || !/@@(started|joined)/.test(r.stdout)) return { state: "failed", r };
+  if (/@@joined/.test(r.stdout) && o.joined) o.joined();
+  const ask = "echo @@job; if [ -f " + base + ".rc ]; then cat " + base + ".rc; echo @@out; cat " + base + ".out 2>/dev/null; echo; echo @@err; cat " + base + ".err 2>/dev/null; "
+    + "elif kill -0 \"$(cat " + base + ".pid 2>/dev/null)\" 2>/dev/null; then echo running; else echo gone; fi; true";
+  const t0 = Date.now();
+  let gone = 0, fails = 0;
+  for (;;) {
+    await sleep(1000);
+    const a = await exec(ask, 10000);
+    const p = a.errno === 0 ? partsOf(a.stdout, "err") : null;
+    const v = p && p.job ? (p.job[0] || "").trim() : "";
+    if (/^\d+$/.test(v)) return { state: "done", rc: Number(v), out: (p.out || []).join("\n").trim(), err: (p.err || []).join("\n").trim() };
+    if (!p) { if (++fails >= 20) return { state: "failed", r: a }; } else fails = 0;
+    if (v === "gone") { if (++gone >= 3) return { state: "gone" }; } else gone = 0;
+    if (Date.now() - t0 > o.maxMs) return { state: "running" };
+    if (o.tick) o.tick(Date.now() - t0);
+  }
+}
+function jobTrouble(j, title, slowTitle, slowText) {
+  if (j.state === "done" && j.rc === 0) return false;
+  if (j.state === "running") showNote(slowTitle, slowText);
+  else if (j.state === "gone") showError(title, { stderr: "It stopped before it finished and left no result." });
+  else if (j.state === "failed") showError(title, j.r);
+  else showError(title, { errno: j.rc, stdout: j.out, stderr: j.err });
+  return true;
+}
+
+const ISSUES_URL = "https://github.com/ElXreno/s25-ultra-tweaks/issues";
+const ISSUE_CHARS = 60000;
+function copyText(text) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => copyFallback(text)); } catch (e) {}
+  return Promise.resolve(copyFallback(text));
+}
+function copyFallback(text) {
+  const ta = h("textarea", { style: "position:fixed;top:-1000px;opacity:0" }); ta.value = text;
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  ta.remove(); return ok;
+}
+async function onReport(e) {
+  const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Collecting...";
+  const busy = busyDialog("Making the bug report...", "It checks every tweak against this phone and reads the recent system logs. This usually takes under a minute.");
+  const j = await runJob("report", TW + " report", { maxMs: 300000,
+    joined: () => busy.note("A report started earlier is still being made; it shows here when it's done."),
+    tick: ms => { if (ms > 90000) busy.note("Still working. A slow phone or a long log can take a few minutes; the file is saved in Download either way."); } });
+  let path = "", r2 = null;
+  if (j.state === "done" && j.rc === 0) {
+    path = j.out.split("\n").pop().trim();
+    if (!/^\/[\w.\/-]+$/.test(path)) { path = ""; j.rc = 1; j.err = [j.err, "report gave no file path"].filter(Boolean).join("\n"); }
+  }
+  if (path) r2 = await exec("sed -n -e '/^===== recorded log/q' -e p '" + path + "' | head -c " + ISSUE_CHARS, 15000);
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't make the bug report", "The bug report is still being made",
+    "It's taking longer than usual. When it's done the file is in Download, named s25-ultra-tweaks-report- and the time; attach that file.")) return;
+  const file = path.replace("/sdcard/", "");
+  if (r2.errno !== 0) { showError("The bug report is saved as " + file + ", but couldn't be shown here", r2); return; }
+  const text = r2.stdout.replace(/\s+$/, "").slice(0, ISSUE_CHARS);
+  const body = h("div", {},
+    h("p", { text: "Saved as " + file + ". It lists your phone model and firmware, which tweaks are on and why others aren't offered, the feature settings the tweaks change, the last apply log, and recent crash summaries. Serial number, email and MAC addresses, long numbers and quoted names are left out." }),
+    h("p", { class: "small", text: "Attach the file in a new issue at " + ISSUES_URL + " with what you expected and what happened. Copy text takes what is shown below." }),
+    h("pre", { text }));
+  if (!(await confirmDialog({ title: "Bug report ready", body, ok: "Copy text" }))) return;
+  const copy = text + "\n\n(The recorded log isn't in this text. It is in the file " + file.split("/").pop() + ": attach it.)";
+  toast((await copyText(copy)) ? "Report text copied; attach the file too" : "Couldn't copy; share the file from Download instead");
+}
+
+async function onBootLog(e) {
+  if (!e.target.open) return;
+  const pre = $("bootlog-pre"); pre.textContent = "Loading...";
+  const r = await exec("cat " + BOOTLOG + " 2>/dev/null; true", 10000);
+  if (r.errno !== 0) { pre.textContent = "Couldn't read the boot log:\n" + detailOf(r); return; }
+  pre.textContent = r.stdout.trim() || "No automatic applies yet (the boot log is empty).";
+}
+
+async function loadMain(o) {
+  let s;
+  try { s = await fetchState(); } catch (e) { showFatal(e); return; }
+  keepState(s);
+  if (o.resume && applyingNow(s)) { showProgress({ resumed: true, note: "An apply is running." }); return; }
+  S.sel = initialSelection(s.probe);
+  renderMain();
+  if (o.banner) maybeBanner(s.log); else $("banner").textContent = "";
+  showMain();
+}
+async function init() {
+  showLoading();
+  if (!hasKsu()) { showFatal(new Error("no ksu")); return; }
+  let quick = null;
+  try { quick = await readLog(10000); } catch (e) {}
+  if (quick && quick.applying) { showProgress({ resumed: true, note: "An apply is running." }); return; }
+  await loadMain({ resume: true, banner: true });
+}
+
+function wire() {
+  for (const el of document.querySelectorAll(".ico[data-icon]")) el.replaceWith(Object.assign(icon("", "", el.dataset.icon), { style: el.getAttribute("style") || "" }));
+  for (const el of document.querySelectorAll(".sym[data-sym]")) el.textContent = String.fromCodePoint(parseInt(SYM[el.dataset.sym], 16));
+  renderCatChips();
+  renderBundles();
+  useTheme(null);
+  try {
+    new IntersectionObserver(([e]) => $("appbar").classList.toggle("on", !e.isIntersecting), { rootMargin: "-64px 0px 0px 0px" }).observe(document.querySelector("#top h1"));
+  } catch (e) {}
+  $("apply").addEventListener("click", () => onApply(false));
+  $("reapply").addEventListener("click", () => onApply(true));
+  $("autostart").addEventListener("change", onAutostart);
+  $("refresh").addEventListener("click", e => refresh(e.target));
+  $("dual5grestore").addEventListener("click", onDual5gRestore);
+  $("modemboostrestore").addEventListener("click", onModemBoostRestore);
+  $("unflag").addEventListener("click", onUnflag);
+  $("report").addEventListener("click", onReport);
+  $("bootlog").addEventListener("toggle", onBootLog);
+  $("q").addEventListener("input", filterRows);
+  $("pick-rec").addEventListener("click", onPickRecommended);
+  $("hide-starter").addEventListener("click", () => { store(STARTER_KEY, "hidden"); $("starter").hidden = true; });
+  $("undo").addEventListener("click", () => { S.sel = initialSelection(S.probe); updateRows(); });
+  $("tray-toggle").addEventListener("click", () => setTrayOpen($("tray-details").hidden));
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(syncTrayHeight).observe($("tray").firstElementChild);
+  window.addEventListener("resize", renderTray);
+  $("p-back").addEventListener("click", () => { showLoading(); loadMain({ resume: false, banner: false }); });
+  renderPersistHint();
+}
+
+function installMock() {
+  const q = new URLSearchParams(location.search);
+  const mode = q.get("mock") || "ok";
+  const KEY = "s25t.mock." + location.search;
+  const now = () => Date.now();
+  let st = null;
+  try { st = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { st = null; }
+  if (!st) {
+    st = { bootAt: now() - 812000, picked: "hotspot5g battery", saved: true, autostart: false, active: {}, run: null, oldLog: null, jobs: {} };
+    if (mode === "fresh") { st.picked = ""; st.saved = false; }
+    if (mode === "applying") st.run = { at: now() - 4000, ids: ["hotspot5g", "battery"], end: "ok" };
+    if (mode === "done") st.oldLog = { at: now() - 180000, ids: ["hotspot5g", "hotspot6g", "battery"], end: "ok" };
+    if (mode === "done") ["hotspot5g", "hotspot6g", "battery"].forEach(i => st.active[i] = true);
+  }
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  save();
+
+  function script(run) {
+    const ids = run.ids, out = [], off = [];
+    let t = 0; const add = (dt, m) => { t += dt; out.push([t, m]); };
+    add(0, "applying: " + ids.join(" ") + " ");
+    if (run.end === "partial" && ids.length) { const x = ids[ids.length - 1]; add(0.3, x + ": skipped: the mock says this phone can't take it"); off.push(x); }
+    const has = i => ids.includes(i) && !off.includes(i);
+    if (has("hotspot5g")) add(0.4, "hotspot5g: regulatory country SG applied");
+    if (has("hotspot6g")) add(0.3, "hotspot6g: vendor.wifiap.6gbandcountry=1");
+    if (has("callrec")) add(0.4, "callrec: call recording on in EUX's carrier config");
+    if (has("nronly")) add(0.3, "nronly: LTE only and 5G only modes enabled");
+    if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s25tweaks/dual5g/stock and /sdcard/Download/s25tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns updated with 257-*"); }
+    if (has("modemboost")) { add(0.5, "modemboost: stock modem EFS files backed up to /data/adb/s25tweaks/modemboost/stock and /sdcard/Download/s25tweaks-modem-backup/modemboost"); add(0.4, "modemboost: applied (4 prune removed, 5 LTE items unlocked)"); }
+    if (has("dual5g") || has("modemboost")) { add(0.3, "modem: restarting modem (no signal for ~15 s)"); add(4, "modem: modem back up"); }
+    if (has("hideksu")) { add(0.3, "hideksu: compiling the patched jar for the framework"); add(2.5, "hideksu: patched services.jar bound and hidemnt running"); }
+    if (has("battery")) add(0.4, "battery: sec_auth exposed and EU battery page enabled");
+    if (has("features")) add(0.3, "features: VoIP louder voice and scheduled auto power on/off enabled");
+    if (run.end === "fail") { add(0.4, "restarting the Android framework (screen goes black for ~20 s)"); add(2.0, "FAILED: something went wrong in the mock (framework did not come back)"); return { lines: out, on: [], endAt: t }; }
+    if (ids.some(i => !off.includes(i) && !NO_FRAMEWORK_RESTART.includes(i))) { add(0.4, "restarting the Android framework (screen goes black for ~20 s)"); add(2.5, "framework back"); }
+    if (has("chargewatts")) add(0.6, "chargewatts: lock screen, Always On Display and charging notification show charging watts");
+    if (has("lmkfix")) add(0.2, "lmkfix: ro.lmk.swap_compression_ratio=3 and lmkd reloaded");
+    if (has("nosecure")) add(0.2, "nosecure: mDisableSecureWindows enabled");
+    if (has("netspeed")) add(0.2, "netspeed: status bar network speed meter on");
+    if (has("volmonfix")) add(0.2, "volmonfix: Settings.Global.volume_monitor=0");
+    if (has("wearretry")) add(0.4, "wearretry: Play services enable_off_retry_strategy set");
+    const on = ids.filter(i => !off.includes(i));
+    add(0.2, "on:" + (on.length ? " " + on.join(" ") : " none"));
+    if (off.length) add(0.1, "not on: " + off.join(" ") + " (the reason is in the lines above)");
+    add(0.4, "DONE");
+    const endAt = t;
+    if (q.has("late")) add(2.5, "s25tweaks: late line after DONE");
+    return { lines: out, on, endAt };
+  }
+  function tick() {
+    const r = st.run;
+    if (!r) return;
+    const sc = script(r);
+    if ((now() - r.at) / 1000 < sc.endAt) return;
+    if (r.end !== "fail") {
+      const stayed = Object.keys(st.active).filter(i => STAYS_FALLBACK.includes(i));
+      st.active = {}; sc.on.concat(stayed).forEach(i => st.active[i] = true);
+    }
+    st.oldLog = r; st.run = null; save();
+  }
+  function logText() {
+    const src = st.run || st.oldLog; if (!src) return { text: "", mtime: 0 };
+    const sc = script(src).lines, el = (now() - src.at) / 1000;
+    const vis = sc.filter(([t]) => t <= el);
+    const base = (src.at - st.bootAt) / 1000;
+    const lastT = vis.length ? vis[vis.length - 1][0] : 0;
+    return { text: vis.map(([t, m]) => (base + t).toFixed(2) + " " + m).join("\n") + (vis.length ? "\n" : ""),
+             mtime: Math.floor((src.at + lastT * 1000) / 1000) };
+  }
+  function probeJson() {
+    const tw = (id, why) => ({ id, available: !why, why: why || "", active: !!st.active[id] });
+    return JSON.stringify({ version: "v0.1.0", module: true,
+      phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "25701" },
+      picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
+      h5: { cc: "SG", freq: st.h5freq || "5180-5240", hostapd: true },
+      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("hideksu"), tw("chargewatts"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
+  }
+  function parts(cmd) {
+    let out = "", err = "", delay = 150;
+    for (const m of cmd.matchAll(/echo @@([a-z]+);/g)) {
+      const name = m[1];
+      out += "@@" + name + "\n";
+      if (name === "probe") { delay = 500; if (mode === "noprobe") err += "mock: the probe failed\n"; else out += probeJson() + "\n"; }
+      else if (name === "proberc") out += (mode === "noprobe" ? 1 : 0) + "\n";
+      else if (name === "saved") out += (st.saved ? 1 : 0) + "\n";
+      else if (name === "stays") out += STAYS_FALLBACK.join(" ") + "\n";
+      else if (name === "applying") out += (q.has("oldsh") ? "usage: tweaks.sh start|apply \"<tweaks>\" | probe | status" : st.run ? "1" : "0") + "\n\n";
+      else if (name === "clock") out += ((now() - st.bootAt) / 1000).toFixed(2) + " 3000.00\n" + Math.floor(now() / 1000) + "\n" + (logText().mtime || 0) + "\nmock-boot-" + st.bootAt + "\n";
+      else if (name === "theme") out += (q.get("seed") ? JSON.stringify({ "android.theme.customization.system_palette": "FF" + q.get("seed").toUpperCase(), "android.theme.customization.color_source": "home_wallpaper", "android.theme.customization.theme_style": (q.get("style") || "TONAL_SPOT").toUpperCase() }) : "null") + "\n";
+      else if (name === "accent") out += q.get("accent") ? "#ff" + q.get("accent").toLowerCase() + "\n" : "";
+      else if (name === "log") out += logText().text;
+    }
+    return [0, out, err, delay];
+  }
+  const REPORT = "/sdcard/Download/s25-ultra-tweaks-report-20261211-120000.txt";
+  function handle(cmd) {
+    tick();
+    let m;
+    const jobMs = n => n === "report" ? 2000 : 2500;
+    if (/\.pid; echo \$\$ > \/sys\/fs\/cgroup/.test(cmd) && (m = cmd.match(/\/webui\/([a-z0-9-]+)\.pid/))) {
+      const j = st.jobs[m[1]];
+      if (j && now() - j.at < jobMs(m[1]) && q.get("job") !== "gone") return [0, "@@joined\n", "", 200];
+      st.jobs[m[1]] = { at: now() }; save();
+      return [0, "@@started\n", "", 200];
+    }
+    if (/^echo @@job;/.test(cmd) && (m = cmd.match(/\/webui\/([a-z0-9-]+)\.rc/))) {
+      const j = st.jobs[m[1]], rep = m[1] === "report", bad = q.get("job");
+      if (!j || bad === "gone") return [0, "@@job\ngone\n", "", 100];
+      if (now() - j.at < jobMs(m[1])) return [0, "@@job\nrunning\n", "", 100];
+      if (bad === "fail") return [0, "@@job\n1\n@@out\n\n@@err\nmock: " + m[1] + " failed\n", "", 150];
+      if (!rep) { if (m[1] === "modemboost-restore") delete st.active.modemboost; else delete st.active.dual5g; }
+      return [0, "@@job\n0\n@@out\n" + (rep ? REPORT : (m[1] === "modemboost-restore" ? "modemboost: stock modem EFS files restored; modem back up" : "dual5g: stock policyman restored; modem back up")) + "\n\n@@err\n", "", 150];
+    }
+    if (/^echo @@/.test(cmd)) return parts(cmd);
+    if (/tweaks\.sh probe$/.test(cmd)) return [0, probeJson() + "\n", "", 500];
+    if (/tweaks\.sh applying$/.test(cmd)) return [0, (st.run ? "1" : "0") + "\n", "", 100];
+    if ((m = cmd.match(/tweaks\.sh start "([^"]*)"( full)?$/))) {
+      if (st.run) return [3, "", "another apply is already running (see " + LOG + ")\n", 300];
+      const ids = m[1].trim().split(/\s+/).filter(Boolean);
+      st.run = { at: now(), ids, end: mode === "fail" ? "fail" : mode === "partial" ? "partial" : "ok" };
+      st.picked = ids.join(" "); st.saved = true; st.oldLog = null; save();
+      return [0, "started; progress in " + LOG + "\n", "", mode === "nostart" ? 25000 : 400];
+    }
+    if ((m = cmd.match(/tweaks\.sh hotspot5g-set freq '([^']*)'$/))) {
+      st.h5freq = m[1] || "5180-5240"; save();
+      return [0, st.h5freq + "\n", "", 200];
+    }
+    if ((m = cmd.match(/tweaks\.sh autostart (on|off)$/))) {
+      st.autostart = m[1] === "on"; save();
+      return [0, st.autostart ? "autostart on: the saved tweaks (" + st.picked + ") re-apply at every boot\n" : "autostart off\n", "", 400];
+    }
+    if (/tweaks\.sh autostart$/.test(cmd)) return [0, "autostart " + (st.autostart ? "on" : "off") + "\n", "", 200];
+    if (/tweaks\.sh unflag$/.test(cmd)) return [0, "Play services flag overrides removed\n", "", 1000];
+    if (cmd.includes("===== recorded log") && cmd.includes(REPORT)) return [0, "s25-ultra-tweaks report, 2026-12-11 12:00:00 +0300\nmodule mock\n\n===== phone =====\nmodel SM-S938B, firmware S938BXXUCDZIF (mock)\n\n===== tweaks.log (last apply) =====\n" + logText().text + "\n", "", 200];
+    if (cmd.startsWith("cat " + LOG)) return [0, logText().text, "", 150];
+    if (cmd.includes("boot.log")) return [0, st.autostart ? "2026-12-11 08:01:12 applying: " + st.picked + "\n2026-12-11 08:02:05 done\n" : "", "", 200];
+    return [127, "", "mock: unknown command: " + cmd + "\n", 100];
+  }
+  const bridge = {
+    fullScreen(on) { if (q.has("fs")) console.log("ksu.fullScreen(" + on + ")"); document.documentElement.dataset.mockFullscreen = String(on); },
+    enableEdgeToEdge(on) { if (q.has("fs")) console.log("ksu.enableEdgeToEdge(" + on + ")"); },
+  };
+  window.ksu = {
+    ...bridge,
+    exec(cmd, opts, cb) {
+      const [errno, out, err, delay] = handle(cmd);
+      setTimeout(() => { if (typeof window[cb] === "function") window[cb](errno, out, err); }, delay);
+    },
+    toast(msg) {
+      const t = h("div", { class: "toast", role: "status", text: msg });
+      document.querySelectorAll(".toast").forEach(x => x.remove());
+      document.body.append(t);
+      setTimeout(() => t.remove(), 2500);
+    },
+  };
+  document.body.append(h("div", { class: "mockflag", text: "MOCK" + (mode !== "ok" ? ": " + mode : "") }));
+}
+
+if (typeof window.ksu === "undefined" && /[?&]mock(=|&|$)/.test(location.search)) installMock();
+wire();
+init();
+</script>
+</body>
+</html>

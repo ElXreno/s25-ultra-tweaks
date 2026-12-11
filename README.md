@@ -1,0 +1,52 @@
+# s25-ultra-tweaks
+
+KernelSU module with WebUI for Samsung Galaxy S25 Ultra (`SM-S938*`, One UI 9 / Android 17).
+Offline all-in-one bundle: static `aarch64` native helpers (`hidemnt`, `omcdec`, `efstool`, `sqlite3`, `zstd`) and compact `zstd --patch-from` binary deltas are packaged inside the module zip with zero runtime downloads.
+
+Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dtechterminal/s23-ultra-tweaks) (GPL-2.0).
+
+## Features (15 tweaks)
+
+### Connectivity & Carrier
+- `hotspot5g`: Forces Wi-Fi regulatory country code (`SG` by default; override via `/data/adb/s25tweaks/hotspot5g-cc`), enables dynamic STA country update, and bind-mounts a `hostapd` binary patch (`zstd --patch-from`) so 5 GHz Mobile Hotspot uses a configurable frequency list with survey-based ACS (default `5180-5240` = ch 36-48 on 80 MHz, visible to clients in BY/EU/US) or a fixed 5 GHz channel (configurable in WebUI or `/data/adb/s25tweaks/hotspot5g-freqlist`) instead of Samsung's hardcoded ch 149. 2.4 GHz and 6 GHz stay untouched.
+- `hotspot6g`: Enables the 6 GHz band toggle in Mobile Hotspot on CSCs outside Samsung's 6 GHz region list (`vendor.wifiap.6gbandcountry=1`) without altering sales code.
+- `callrec`: Unlocks Samsung native call recording (including held calls) via decoded carrier `cscfeature.xml` bind mount.
+- `nronly`: Adds `LTE only` and `5G only` (SA) to Network mode for both SIMs.
+- `dual5g`: Enables Dual SIM 5G (5G+5G DSDS) by adding active SIM MCCs to Qualcomm policyman `msim_plmns` in modem EFS (automatic stock backup to `/data/adb/s25tweaks/dual5g/stock` and `/sdcard/Download/s25tweaks-modem-backup`).
+- `modemboost`: Removes carrier LTE/5G CA prune files (`prune_ca_combos*`, `cap_prune*`), unlocks LTE RRC feature masks (`lte_feature_enable* = 0xFF`, `lte_feature_disable* = 0x00`), and disables PRx-only weak-signal cell search (`srch_prx_only_thresh`) using Qualcomm EFS2 item protocol (`efstool batch`, automatic stock backup to `/data/adb/s25tweaks/modemboost/stock` and `/sdcard/Download/s25tweaks-modem-backup/modemboost`, single modem restart shared with `dual5g`, auto-reapplies after firmware updates). Leaves RF calibration and SAR `Plimit` untouched.
+
+### System
+- `hideksu`: Patches `services.jar` (`zstd --patch-from` delta + ART `speed-profile` odex cache) to hide `me.weishu.kernelsu`, plus runs `hidemnt` to detach module mounts in user-installed apps' mount namespaces.
+- `chargewatts`: Displays real-time charging power in watts (microamp-corrected for S25U) and throttling reason on lock screen, charging notification, and Always On Display (built-in and Galaxy Store AOD), with automatic SystemUI crash-loop rollback.
+- `lmkfix`: Sets `ro.lmk.swap_compression_ratio=3` and reloads `lmkd` to prevent premature background app kills.
+- `nosecure`: Enables WindowManager `mDisableSecureWindows` at runtime for screenshots/recording in `FLAG_SECURE` apps.
+- `netspeed`: Enables Samsung's status bar network speed indicator.
+- `volmonfix`: Sets `Settings.Global.volume_monitor=0` to prevent `audioserver` file-descriptor leaks.
+
+### Battery & Extras
+- `battery`: Enables `SETTINGS_ENABLE_EU_BATTERY_REGULATORY` and mounts `/sys/class/power_supply/sec_auth` from `/efs/FactoryApp` so Battery information displays health, cycle count, and first use date.
+- `wearretry`: Sets Play services `enable_off_retry_strategy` using bundled `sqlite3` to stop wake-loop drain when a Wear OS watch is out of range.
+- `features`: Enables VoIP louder voice (`AUDIO_SUPPORT_VOIP_SOUND_LOUDER`) and Scheduled auto power on/off (`SETTINGS_SUPPORT_AUTO_POWER_ON_OFF`).
+
+## Build (Nix)
+
+1. Build static `aarch64` helper binaries (`hidemnt`, `omcdec`, `efstool`, `sqlite3`, `zstd`):
+   ```sh
+   nix build .#native-tools
+   ```
+2. Build per-firmware delta payloads inside `nix develop` (from stock files pulled off the target build):
+   ```sh
+   nix develop -c tools/hideksupatch.sh /path/to/services.jar out/payloads/hideksu S938BXXUCDZIF
+   nix develop -c tools/chargewatts/build.sh systemui /path/to/SystemUI.apk out/payloads/chargewatts S938BXXUCDZIF
+   nix develop -c tools/chargewatts/build.sh aod /path/to/AODService_v80.apk out/payloads/chargewatts S938BXXUCDZIF-8.9.65.90
+   nix develop -c python3 tools/hostapdpatch.py /path/to/hostapd S938BXXUCDZIF out/payloads/hostapd
+   ```
+3. Build the KernelSU module zip:
+   ```sh
+   nix develop -c module/build.sh
+   ```
+   Output: `out/s25-ultra-tweaks-v0.1.0.zip`.
+
+## License
+
+GPL-2.0. See [LICENSE](LICENSE).
