@@ -56,6 +56,19 @@
         '';
       };
 
+      rtsarpatch = crossStatic.stdenv.mkDerivation {
+        pname = "rtsarpatch";
+        version = "0.1.0";
+        src = ./src/rtsarpatch;
+        buildInputs = [ crossStatic.zlib ];
+        buildPhase = ''
+          $CC -O2 -static -s -Wall -Wextra -o rtsarpatch rtsarpatch.c -lz
+        '';
+        installPhase = ''
+          install -Dm755 rtsarpatch $out/bin/rtsarpatch
+        '';
+      };
+
       sqlite3 =
         pkgs.runCommand "sqlite3"
           {
@@ -80,6 +93,7 @@
         install -Dm755 ${hidemnt}/bin/hidemnt $out/bin/hidemnt
         install -Dm755 ${omcdec}/bin/omcdec $out/bin/omcdec
         install -Dm755 ${efstool}/bin/efstool $out/bin/efstool
+        install -Dm755 ${rtsarpatch}/bin/rtsarpatch $out/bin/rtsarpatch
         install -Dm755 ${sqlite3}/bin/sqlite3 $out/bin/sqlite3
         install -Dm755 ${zstd}/bin/zstd $out/bin/zstd
       '';
@@ -100,6 +114,7 @@
           hidemnt
           omcdec
           efstool
+          rtsarpatch
           sqlite3
           zstd
           native-tools

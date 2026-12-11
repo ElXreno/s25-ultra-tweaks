@@ -15,7 +15,7 @@ set_perm_recursive "$MODPATH" 0 0 0755 0644
 for f in tweaks.sh service.sh action.sh uninstall.sh; do
   set_perm "$MODPATH/$f" 0 0 0755
 done
-for b in hidemnt omcdec efstool sqlite3 zstd; do
+for b in hidemnt omcdec efstool rtsarpatch sqlite3 zstd; do
   [ -f "$MODPATH/files/$b" ] && set_perm "$MODPATH/files/$b" 0 0 0755
 done
 

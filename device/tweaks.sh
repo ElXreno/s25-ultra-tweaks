@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot hideksu chargewatts lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -37,6 +37,8 @@ ZSTD=$D/files/zstd
 [ -f $ZSTD ] && { [ -x $ZSTD ] || chmod 755 $ZSTD 2>/dev/null; }
 EFST=$D/files/efstool
 if [ -f $EFST ]; then [ -x $EFST ] || chmod 755 $EFST 2>/dev/null; else EFST=/dev/s25tweaks_efstool; fi
+RTSARP=$D/files/rtsarpatch
+[ -f $RTSARP ] && { [ -x $RTSARP ] || chmod 755 $RTSARP 2>/dev/null; }
 SQ=$D/files/sqlite3
 if [ -f $SQ ]; then [ -x $SQ ] || chmod 755 $SQ 2>/dev/null; else SQ=/dev/s25tweaks_sqlite3; fi
 
@@ -70,6 +72,10 @@ D5G_F=/policyman/global_defines.xml
 D5G_SD=/sdcard/Download/s25tweaks-modem-backup
 MB=$V/modemboost
 MB_SD=$D5G_SD/modemboost
+TB=$V/txboost
+TB_SD=$D5G_SD/txboost
+TB_F=/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config
+TB_FB=/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config_backup
 MODEM_DIRTY=0
 SDHMS_DIR=/data/data/com.sec.android.sdhms
 SDHMS_CP=$SDHMS_DIR/sdhms_cp_low_mode_disable
@@ -97,7 +103,7 @@ WR_MARK=$V/gms-wearretry.ok
 MD5_CACHE=/dev/s25tweaks_md5
 MD5_KEEP=$V/md5.keep
 QK=/dev/s25tweaks_quick
-QGATED="dual5g modemboost"
+QGATED="dual5g modemboost txboost"
 BATT_EFS="HwParamBattQR batt_beginning_date asoc batt_discharge_level"
 CCF_NR=ccf_nr.json
 
@@ -1842,6 +1848,110 @@ nocpthrot_off() {
   return 0
 }
 
+tb_same() {
+  [ -f $TB/applied ] && [ -f $TB/pda ] && [ "$(cat $TB/pda 2>/dev/null)" = "$(getprop ro.build.PDA)" ]
+}
+
+txboost_apply() {
+  mkdir -p $R $TB
+  tb_w=$R/tb
+  rm -rf $tb_w
+  mkdir -p $tb_w
+  tb_pda=$(getprop ro.build.PDA)
+
+  if ! $EFST get $TB_F $tb_w/live 2>>$L || [ ! -s $tb_w/live ]; then
+    log "txboost: can't read $TB_F from modem"
+    return 1
+  fi
+
+  if [ -f $TB/pda ] && [ "$(cat $TB/pda 2>/dev/null)" != "$tb_pda" ] && [ -f $TB/stock/rtsar_config ]; then
+    log "txboost: firmware changed ($(cat $TB/pda 2>/dev/null) -> $tb_pda); refreshing stock backup"
+    rm -f $TB/stock/rtsar_config
+  fi
+
+  if [ ! -f $TB/stock/rtsar_config ]; then
+    mkdir -p $TB/stock $TB_SD
+    $RTSARP patch $tb_w/live $tb_w/probe 230 >/dev/null 2>&1
+    tb_prc=$?
+    if [ $tb_prc = 2 ] && $EFST get $TB_FB $tb_w/bak 2>>$L && [ -s $tb_w/bak ]; then
+      cp -f $tb_w/bak $TB/stock/rtsar_config || { log "txboost: failed to save stock backup"; return 1; }
+    else
+      cp -f $tb_w/live $TB/stock/rtsar_config || { log "txboost: failed to save stock backup"; return 1; }
+    fi
+    cp -f $TB/stock/rtsar_config $TB_SD/rtsar_config 2>/dev/null
+    cat > $TB_SD/README.txt <<EOF
+Original Smart Transmit rtsar_config before s25-ultra-tweaks "txboost" raised DSI0 (non-head) LTE/NR Plimit to 23.0 dBm
+(model $(getprop ro.product.model), firmware $tb_pda, saved $(date '+%Y-%m-%d %H:%M')).
+Restore: unpick txboost and apply, or run as root: sh <module dir>/tweaks.sh txboost-restore
+EOF
+    log "txboost: stock rtsar_config backed up to $TB/stock and $TB_SD"
+  fi
+
+  tb_msg=$($RTSARP patch $TB/stock/rtsar_config $tb_w/patched 230 2>>$L)
+  tb_rc=$?
+  if [ $tb_rc = 1 ] || [ ! -s $tb_w/patched ]; then
+    log "txboost: failed to patch rtsar_config (rc=$tb_rc)"
+    return 1
+  fi
+  if [ $tb_rc = 2 ]; then
+    log "txboost: stock rtsar_config already has DSI0 >= 23.0 dBm; nothing to change"
+    echo "$tb_pda" > $TB/pda
+    echo "already >= 23.0 dBm" > $TB/applied
+    return 0
+  fi
+
+  if cmp -s $tb_w/live $tb_w/patched; then
+    echo "$tb_pda" > $TB/pda
+    echo "$tb_msg" > $TB/applied
+    log "txboost: on; $tb_msg (already applied)"
+    return 0
+  fi
+
+  if ! { echo "put $tb_w/patched $TB_F"; echo "sync"; } | $EFST batch >/dev/null 2>>$L ||
+     ! $EFST get $TB_F $tb_w/chk 2>>$L || ! cmp -s $tb_w/patched $tb_w/chk; then
+    log "txboost: write verification failed; rolling back"
+    { echo "put $tb_w/live $TB_F"; echo "sync"; } | $EFST batch >/dev/null 2>>$L &&
+      $EFST get $TB_F $tb_w/chk 2>>$L && cmp -s $tb_w/live $tb_w/chk &&
+      log "txboost: previous rtsar_config restored" ||
+      log "txboost: COULD NOT RESTORE rtsar_config; backup in $TB/stock and $TB_SD"
+    return 1
+  fi
+
+  echo "$tb_pda" > $TB/pda
+  echo "$tb_msg" > $TB/applied
+  log "txboost: applied ($tb_msg)"
+  MODEM_DIRTY=1
+}
+
+txboost_restore() {
+  tb_w=$R/tb_rst
+  rm -rf $tb_w
+  mkdir -p $tb_w
+  if [ -f $TB/stock/rtsar_config ]; then tb_src=$TB/stock/rtsar_config
+  elif [ -f $TB_SD/rtsar_config ]; then tb_src=$TB_SD/rtsar_config
+  else
+    log "txboost: no backup to restore"
+    rm -f $TB/applied
+    return 0
+  fi
+
+  if $EFST get $TB_F $tb_w/live 2>>$L && cmp -s "$tb_src" $tb_w/live; then
+    log "txboost: rtsar_config is already stock"
+    rm -f $TB/applied
+    return 0
+  fi
+
+  if ! { echo "put $tb_src $TB_F"; echo "sync"; } | $EFST batch >/dev/null 2>>$L ||
+     ! $EFST get $TB_F $tb_w/chk 2>>$L || ! cmp -s "$tb_src" $tb_w/chk; then
+    log "txboost: restore failed; backup stays in $tb_src"
+    return 1
+  fi
+
+  rm -f $TB/applied
+  log "txboost: stock rtsar_config restored"
+  MODEM_DIRTY=1
+}
+
 modem_job() {
   MODEM_DIRTY=0
   if has dual5g; then
@@ -1867,6 +1977,20 @@ modem_job() {
     mb_w0=150
     while [ -e $R/d5g_pre.run ] && [ $mb_w0 -gt 0 ]; do mb_w0=$((mb_w0 - 1)); sleep 0.1; done
     modemboost_restore && log "modemboost: not picked; stock modem EFS files restored"
+  fi
+  if has txboost; then
+    if quick txboost && tb_same; then
+      log "txboost: on (quick apply: firmware unchanged)"
+      qk_ok txboost
+    else
+      tb_w0=150
+      while [ -e $R/d5g_pre.run ] && [ $tb_w0 -gt 0 ]; do tb_w0=$((tb_w0 - 1)); sleep 0.1; done
+      txboost_apply && qk_ok txboost
+    fi
+  elif [ -f $TB/applied ]; then
+    tb_w0=150
+    while [ -e $R/d5g_pre.run ] && [ $tb_w0 -gt 0 ]; do tb_w0=$((tb_w0 - 1)); sleep 0.1; done
+    txboost_restore && log "txboost: not picked; stock rtsar_config restored"
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
 }
@@ -1992,6 +2116,10 @@ why_not() {
       [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
     nocpthrot)
       [ -d $SDHMS_DIR ] || echo "Samsung SDHMS data directory is missing" ;;
+    txboost)
+      [ -x $EFST ] || { echo "files/efstool is missing"; return; }
+      [ -x $RTSARP ] || { echo "files/rtsarpatch is missing"; return; }
+      [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
     features)
       ff_ok || echo "this firmware's $FF can't be edited" ;;
     hideksu)
@@ -2065,6 +2193,7 @@ is_on() {
     dual5g) [ -f $D5G/applied ] ;;
     modemboost) [ -f $MB/applied ] ;;
     nocpthrot) nocpthrot_on ;;
+    txboost) [ -f $TB/applied ] ;;
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
     lmkfix) lmk_on ;;
@@ -2170,7 +2299,7 @@ WN_EOF
   has callrec && callrec_apply && rst_was=1
 
   JOBS=""
-  { has dual5g || [ -f $D5G/applied ] || has modemboost || [ -f $MB/applied ]; } && job modem modem_job
+  { has dual5g || [ -f $D5G/applied ] || has modemboost || [ -f $MB/applied ] || has txboost || [ -f $TB/applied ]; } && job modem modem_job
   job net net_job
   rm -f $R/cw.restart
   if has chargewatts || cw_ours $SYSUI; then job cw cw_job
@@ -2300,6 +2429,7 @@ status)
   echo "dual5g:   $([ -f $D5G/applied ] && echo "on (msim_plmns:$(cat $D5G/applied))" || echo off)$([ -f $D5G/stock/global_defines.xml ] && echo "; stock backup in $D5G/stock")"
   echo "modemboost: $([ -f $MB/applied ] && echo "on ($(cat $MB/applied))" || echo off)$([ -d $MB/stock ] && [ -n "$(ls -A $MB/stock 2>/dev/null)" ] && echo "; stock backup in $MB/stock")"
   echo "nocpthrot: $(nocpthrot_on && echo "on (dev.sdhms.mstc_disable=1)" || echo off)"
+  echo "txboost:  $([ -f $TB/applied ] && echo "on ($(cat $TB/applied))" || echo off)$([ -f $TB/stock/rtsar_config ] && echo "; stock backup in $TB/stock")"
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
   echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff))"
@@ -2330,6 +2460,11 @@ cleanup)
     mkdir -p $R; [ -f $L ] || : > $L
     if modemboost_restore; then say "modemboost: stock modem EFS files restored"
     else say "modemboost: COULD NOT restore modem EFS files; backup in $MB_SD"; cp -r $MB $MB_SD/state 2>/dev/null; fi
+  fi
+  if [ -f $TB/applied ] || [ -f $TB/stock/rtsar_config ]; then
+    mkdir -p $R; [ -f $L ] || : > $L
+    if txboost_restore; then say "txboost: stock rtsar_config restored"
+    else say "txboost: COULD NOT restore rtsar_config; backup in $TB_SD"; cp -r $TB $TB_SD/state 2>/dev/null; fi
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
   nocpthrot_off && say "nocpthrot: SDHMS modem throttling restored"
@@ -2412,6 +2547,21 @@ modemboost-restore)
   rm -f $QK
   MODEM_DIRTY=0
   modemboost_restore
+  rc=$?
+  [ $rc = 0 ] && [ "$MODEM_DIRTY" = 1 ] && { modem_restart || rc=1; }
+  cat $L
+  cat $L >> $V/tweaks.log
+  exit $rc
+  ;;
+
+txboost-restore)
+  [ "$(id -u)" = 0 ] || { echo "needs root" >&2; exit 1; }
+  mkdir -p $R
+  L=$R/txboost-restore.log
+  : > $L
+  rm -f $QK
+  MODEM_DIRTY=0
+  txboost_restore
   rc=$?
   [ $rc = 0 ] && [ "$MODEM_DIRTY" = 1 ] && { modem_restart || rc=1; }
   cat $L
@@ -2534,7 +2684,7 @@ boot)
   ;;
 
 *)
-  echo "usage: tweaks.sh start|apply \"<tweaks>\" [full] | probe | status | report | unflag | dual5g-restore | modemboost-restore | hotspot5g-set freq|cc <val> | autostart on|off"
+  echo "usage: tweaks.sh start|apply \"<tweaks>\" [full] | probe | status | report | unflag | dual5g-restore | modemboost-restore | txboost-restore | hotspot5g-set freq|cc <val> | autostart on|off"
   exit 2
   ;;
 esac

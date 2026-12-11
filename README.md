@@ -1,11 +1,11 @@
 # s25-ultra-tweaks
 
 KernelSU module with WebUI for Samsung Galaxy S25 Ultra (`SM-S938*`, One UI 9 / Android 17).
-Offline all-in-one bundle: static `aarch64` native helpers (`hidemnt`, `omcdec`, `efstool`, `sqlite3`, `zstd`) and compact `zstd --patch-from` binary deltas are packaged inside the module zip with zero runtime downloads.
+Offline all-in-one bundle: static `aarch64` native helpers (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `sqlite3`, `zstd`) and compact `zstd --patch-from` binary deltas are packaged inside the module zip with zero runtime downloads.
 
 Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dtechterminal/s23-ultra-tweaks) (GPL-2.0).
 
-## Features (16 tweaks)
+## Features (17 tweaks)
 
 ### Connectivity & Carrier
 - `hotspot5g`: Forces Wi-Fi regulatory country code (`SG` by default; override via `/data/adb/s25tweaks/hotspot5g-cc`), enables dynamic STA country update, and bind-mounts a `hostapd` binary patch (`zstd --patch-from`) so 5 GHz Mobile Hotspot uses a configurable frequency list with survey-based ACS (default `5180-5240` = ch 36-48 on 80 MHz, visible to clients in BY/EU/US) or a fixed 5 GHz channel (configurable in WebUI or `/data/adb/s25tweaks/hotspot5g-freqlist`) instead of Samsung's hardcoded ch 149. 2.4 GHz and 6 GHz stay untouched.
@@ -15,6 +15,7 @@ Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dt
 - `dual5g`: Enables Dual SIM 5G (5G+5G DSDS) by adding active SIM MCCs to Qualcomm policyman `msim_plmns` in modem EFS (automatic stock backup to `/data/adb/s25tweaks/dual5g/stock` and `/sdcard/Download/s25tweaks-modem-backup`).
 - `modemboost`: Removes carrier LTE/5G CA prune files (`prune_ca_combos*`, `cap_prune*`), clears `/mdb/` per-PLMN CA/feature restrictions (`plmn2cacombos_*.mdb`, `plmn2features*.mdb`, unlocking 3GPP Rel-16, EN-DC, DL 1024QAM, ROHC, and UDC), unlocks LTE RRC feature masks (`lte_feature_enable* = 0xFF`, `lte_feature_disable* = 0x00`), disables PRx-only weak-signal cell search (`srch_prx_only_thresh`), enables `nr5g_full_voice_support`, appends active SIM MCC wildcards (`<MCC>-FF`) to `sa_plmn_permit_list*` and `ss_vonr_allowed_list*`, and sets `evs_channel_aware_receive=2` in `imsservice` shared prefs (automatic stock backup to `/data/adb/s25tweaks/modemboost/stock` and `/sdcard/Download/s25tweaks-modem-backup/modemboost`, single modem restart shared with `dual5g`, auto-reapplies after firmware updates or SIM country changes). Leaves RF calibration and SAR `Plimit` untouched.
 - `nocpthrot`: Disables Samsung SDHMS modem thermal/idle throttling (`CpLowMode`, `SCellDrop`, `LteCCDrop`, `CP TM Off`) via SDHMS's built-in flag files (`sdhms_cp_low_mode_disable`, `sdhms_lte_fallback_disable`) and restarts `com.sec.android.sdhms` without restarting Android (`dev.sdhms.mstc_disable=1`). Separate toggle so it can be turned off when battery life or heat matters more.
+- `txboost`: Patches Qualcomm Smart Transmit `/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config` (`STX2` zlib + Protobuf) using bundled `rtsarpatch`, raising only `DSI0` (non-head) mid/high-band LTE (`120..168`) and NR5G (`182..226`) `Plimit` values below `23.0 dBm` to `23.0 dBm` (3GPP Class 3 ceiling). Leaves `DSI1` (head), `DSI127` (fallback), low bands, GSM/WCDMA, and Wi-Fi/BT untouched; automatic stock backup to `/data/adb/s25tweaks/txboost/stock` and `/sdcard/Download/s25tweaks-modem-backup/txboost`, shared single modem restart with other EFS tweaks, auto-refreshes after firmware updates.
 
 ### System
 - `hideksu`: Patches `services.jar` (`zstd --patch-from` delta + ART `speed-profile` odex cache) to hide `me.weishu.kernelsu`, plus runs `hidemnt` to detach module mounts in user-installed apps' mount namespaces.
@@ -31,7 +32,7 @@ Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dt
 
 ## Build (Nix)
 
-1. Build static `aarch64` helper binaries (`hidemnt`, `omcdec`, `efstool`, `sqlite3`, `zstd`):
+1. Build static `aarch64` helper binaries (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `sqlite3`, `zstd`):
    ```sh
    nix build .#native-tools
    ```
