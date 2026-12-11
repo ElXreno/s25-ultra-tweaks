@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost hideksu chargewatts lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot hideksu chargewatts lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -71,6 +71,9 @@ D5G_SD=/sdcard/Download/s25tweaks-modem-backup
 MB=$V/modemboost
 MB_SD=$D5G_SD/modemboost
 MODEM_DIRTY=0
+SDHMS_DIR=/data/data/com.sec.android.sdhms
+SDHMS_CP=$SDHMS_DIR/sdhms_cp_low_mode_disable
+SDHMS_TM=$SDHMS_DIR/sdhms_lte_fallback_disable
 H5_CC_FILE=$V/hotspot5g-cc
 H5_FL_FILE=$V/hotspot5g-freqlist
 H5_HOSTAPD=/vendor/bin/hw/hostapd
@@ -1418,6 +1421,15 @@ nr5g_cap_prune_sub1 /nv/item_files/modem/nr5g/RRC/cap_prune_Subscription01
 EOF
 }
 
+mb_zero_list() {
+  cat <<'EOF'
+mdb_ca_lte /mdb/lte/plmn2cacombos_lte.mdb
+mdb_ca_nr /mdb/nr/plmn2cacombos_nr.mdb
+mdb_feat_lte /mdb/lte/plmn2features_lte.mdb
+mdb_feat_nr /mdb/nr/plmn2features.mdb
+EOF
+}
+
 mb_item_list() {
   cat <<'EOF'
 lte_feature_enable 32 ff /nv/item_files/modem/lte/rrc/efs/lte_feature_enable
@@ -1425,6 +1437,16 @@ lte_feature_enable_sub1 32 ff /nv/item_files/modem/lte/rrc/efs/lte_feature_enabl
 lte_feature_disable 32 00 /nv/item_files/modem/lte/rrc/efs/lte_feature_disable
 lte_feature_disable_sub1 32 00 /nv/item_files/modem/lte/rrc/efs/lte_feature_disable_Subscription01
 srch_prx_only_thresh 12 prx0 /nv/item_files/modem/lte/ML1/srch_prx_only_thresh
+nr5g_full_voice_support 1 one /nv/item_files/modem/mmode/nr5g_full_voice_support
+EOF
+}
+
+mb_plmn_list() {
+  cat <<'EOF'
+sa_plmn_permit /nv/item_files/modem/nas/sa_plmn_permit_list
+sa_plmn_permit_sub1 /nv/item_files/modem/nas/sa_plmn_permit_list_Subscription01
+vonr_allowed /nv/item_files/modem/nas/ss_vonr_allowed_list
+vonr_allowed_sub1 /nv/item_files/modem/nas/ss_vonr_allowed_list_Subscription01
 EOF
 }
 
@@ -1433,14 +1455,78 @@ mb_make_want() {
     ff) printf '\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377\377' > "$3" ;;
     00) dd if=/dev/zero bs=32 count=1 > "$3" 2>/dev/null ;;
     prx0) { dd if=/dev/zero bs=4 count=1 2>/dev/null; dd if="$2" bs=1 skip=4 count=8 2>/dev/null; } > "$3" ;;
+    one) printf '\001' > "$3" ;;
     *) return 1 ;;
   esac
+}
+
+mb_plmn_want() {
+  cp "$1" "$2" || return 1
+  mp_hex=$(od -An -v -tx1 "$1" | tr -s ' \n' ' ' | awk '{ for (i = 1; i + 2 <= NF; i += 3) print $i, $(i+1), $(i+2) }')
+  for mp_m in $3; do
+    case "$mp_m" in [0-9][0-9][0-9]) ;; *) continue ;; esac
+    mp_d1=$(echo "$mp_m" | cut -c1)
+    mp_d2=$(echo "$mp_m" | cut -c2)
+    mp_d3=$(echo "$mp_m" | cut -c3)
+    mp_t="${mp_d2}${mp_d1} f${mp_d3} ff"
+    echo "$mp_hex" | grep -qxF "$mp_t" && continue
+    mp_b0=$((mp_d2 * 16 + mp_d1))
+    mp_b1=$((240 + mp_d3))
+    printf "\\$(printf '%03o' $mp_b0)\\$(printf '%03o' $mp_b1)\\377" >> "$2"
+    mp_hex="${mp_hex}${NL}${mp_t}"
+  done
+}
+
+mb_ims_apply() {
+  mbi_chg=0
+  for mbi_i in 0 1; do
+    mbi_f=/data/user_de/0/com.sec.imsservice/shared_prefs/imsprofile_$mbi_i.xml
+    [ -f "$mbi_f" ] || continue
+    grep -q 'evs_channel_aware_receive&quot;:&quot;-1&quot;' "$mbi_f" 2>/dev/null || continue
+    mkdir -p $MB/stock
+    [ -f "$MB/stock/imsprofile_$mbi_i.xml" ] || cp -p "$mbi_f" "$MB/stock/imsprofile_$mbi_i.xml" 2>/dev/null
+    sed 's/evs_channel_aware_receive&quot;:&quot;-1&quot;/evs_channel_aware_receive\&quot;:\&quot;2\&quot;/g' "$mbi_f" > "$mbi_f.s25t" || { rm -f "$mbi_f.s25t"; continue; }
+    chown system:system "$mbi_f.s25t" 2>/dev/null
+    chmod 660 "$mbi_f.s25t" 2>/dev/null
+    chcon u:object_r:system_app_data_file:s0 "$mbi_f.s25t" 2>/dev/null
+    mv -f "$mbi_f.s25t" "$mbi_f" || { rm -f "$mbi_f.s25t"; continue; }
+    grep -qx "$mbi_i" $MB/ims_patched 2>/dev/null || echo "$mbi_i" >> $MB/ims_patched
+    mbi_chg=$((mbi_chg + 1))
+  done
+  if [ $mbi_chg -gt 0 ]; then
+    mbi_p=$(pidof com.sec.imsservice 2>/dev/null)
+    [ -n "$mbi_p" ] && kill $mbi_p 2>/dev/null
+    log "modemboost: enabled EVS Channel-Aware FEC in $mbi_chg IMS profile(s)"
+  fi
+}
+
+mb_ims_restore() {
+  [ -f $MB/ims_patched ] || return 0
+  mbi_chg=0
+  for mbi_i in 0 1; do
+    grep -qx "$mbi_i" $MB/ims_patched 2>/dev/null || continue
+    mbi_f=/data/user_de/0/com.sec.imsservice/shared_prefs/imsprofile_$mbi_i.xml
+    [ -f "$mbi_f" ] || continue
+    grep -q 'evs_channel_aware_receive&quot;:&quot;2&quot;' "$mbi_f" 2>/dev/null || continue
+    sed 's/evs_channel_aware_receive&quot;:&quot;2&quot;/evs_channel_aware_receive\&quot;:\&quot;-1\&quot;/g' "$mbi_f" > "$mbi_f.s25t" || { rm -f "$mbi_f.s25t"; continue; }
+    chown system:system "$mbi_f.s25t" 2>/dev/null
+    chmod 660 "$mbi_f.s25t" 2>/dev/null
+    chcon u:object_r:system_app_data_file:s0 "$mbi_f.s25t" 2>/dev/null
+    mv -f "$mbi_f.s25t" "$mbi_f" || { rm -f "$mbi_f.s25t"; continue; }
+    mbi_chg=$((mbi_chg + 1))
+  done
+  rm -f $MB/ims_patched
+  if [ $mbi_chg -gt 0 ]; then
+    mbi_p=$(pidof com.sec.imsservice 2>/dev/null)
+    [ -n "$mbi_p" ] && kill $mbi_p 2>/dev/null
+    log "modemboost: restored EVS Channel-Aware setting in $mbi_chg IMS profile(s)"
+  fi
 }
 
 mb_write_readme() {
   mkdir -p $MB_SD
   cat > $MB_SD/README.txt <<EOF
-Original modem EFS files before s25-ultra-tweaks "modemboost" modified LTE/5G CA prune and RRC/ML1 items
+Original modem EFS files before s25-ultra-tweaks "modemboost" modified LTE/5G CA prune, MDB, SA/VoNR PLMN, and RRC/ML1/NAS items
 (model $(getprop ro.product.model), firmware $(getprop ro.build.PDA), saved $(date '+%Y-%m-%d %H:%M')).
 Restore: unpick modemboost and apply, or run as root: sh <module dir>/tweaks.sh modemboost-restore
 Without module: dial *#27663368378# > ETC > MCFG > MCFG HW & SW RELOAD.
@@ -1448,7 +1534,8 @@ EOF
 }
 
 mb_same() {
-  [ -f $MB/applied ] && [ "$(cat $MB/pda 2>/dev/null)" = "$(getprop ro.build.PDA)" ]
+  mb_m=$(d5g_mccs)
+  [ -f $MB/applied ] && [ -n "$mb_m" ] && [ "$(cat $MB/sig 2>/dev/null)" = "$(getprop ro.build.PDA) $mb_m" ]
 }
 
 modemboost_apply() {
@@ -1457,14 +1544,20 @@ modemboost_apply() {
   mkdir -p $mb_w $MB/stock
   mb_pda=$(getprop ro.build.PDA)
   mb_old_pda=$(cat $MB/pda 2>/dev/null)
+  mb_mccs=$(d5g_mccs)
+  if [ -z "$mb_mccs" ] && d5g_sim_wait; then mb_mccs=$(d5g_mccs); fi
   {
     mb_prune_list | while read -r k p; do echo "get $p $mb_w/live.$k"; done
+    mb_zero_list | while read -r k p; do echo "get $p $mb_w/live.$k"; done
     mb_item_list | while read -r k sz mode p; do echo "get $p $mb_w/live.$k"; done
+    mb_plmn_list | while read -r k p; do echo "get $p $mb_w/live.$k"; done
   } | $EFST batch > $mb_w/read.out 2>>$L || { log "modemboost: can't read modem EFS"; return 1; }
 
   mb_chg=0
   mb_prunes=0
+  mb_mdbs=0
   mb_items=0
+  mb_plmns=0
   mb_bak_new=0
   : > $mb_w/write.cmd
   : > $mb_w/verify.cmd
@@ -1476,6 +1569,9 @@ modemboost_apply() {
     mb_has_regen=0
     while read -r k p; do [ -f "$mb_w/live.$k" ] && mb_has_regen=1; done <<EOF
 $(mb_prune_list)
+EOF
+    while read -r k p; do [ -s "$mb_w/live.$k" ] && mb_has_regen=1; done <<EOF
+$(mb_zero_list)
 EOF
     if [ $mb_has_regen = 1 ] && [ ! -d "$MB/stock-$mb_old_pda" ]; then
       mv $MB/stock "$MB/stock-$mb_old_pda" && mkdir -p $MB/stock
@@ -1499,6 +1595,25 @@ EOF
     mb_prunes=$((mb_prunes + 1))
   done <<EOF
 $(mb_prune_list)
+EOF
+
+  while read -r k p; do
+    [ -n "$k" ] || continue
+    [ -s "$mb_w/live.$k" ] || continue
+    if [ ! -f "$MB/stock/$k" ]; then
+      cp "$mb_w/live.$k" "$MB/stock/$k" || { log "modemboost: backup failed for $k; aborting"; return 1; }
+      mkdir -p $MB_SD && cp "$MB/stock/$k" "$MB_SD/$k" 2>/dev/null
+      mb_bak_new=1
+    fi
+    : > "$mb_w/want.$k"
+    echo "put $mb_w/want.$k $p" >> $mb_w/write.cmd
+    echo "get $p $mb_w/chk.$k" >> $mb_w/verify.cmd
+    echo "put $mb_w/live.$k $p" >> $mb_w/rollback.cmd
+    echo "$k $p" >> $mb_w/changed.items
+    mb_chg=$((mb_chg + 1))
+    mb_mdbs=$((mb_mdbs + 1))
+  done <<EOF
+$(mb_zero_list)
 EOF
 
   while read -r k sz mode p; do
@@ -1528,14 +1643,43 @@ EOF
 $(mb_item_list)
 EOF
 
+  if [ -n "$mb_mccs" ]; then
+    while read -r k p; do
+      [ -n "$k" ] || continue
+      [ -s "$mb_w/live.$k" ] || continue
+      lsz=$(wc -c < "$mb_w/live.$k" | tr -d ' ')
+      if [ $((lsz % 3)) != 0 ] || [ "$lsz" -lt 3 ]; then
+        log "modemboost: skipped $k (unexpected size $lsz)"
+        continue
+      fi
+      mb_plmn_want "$mb_w/live.$k" "$mb_w/want.$k" "$mb_mccs" || continue
+      cmp -s "$mb_w/live.$k" "$mb_w/want.$k" && continue
+      if [ ! -f "$MB/stock/$k" ]; then
+        cp "$mb_w/live.$k" "$MB/stock/$k" || { log "modemboost: backup failed for $k; aborting"; return 1; }
+        mkdir -p $MB_SD && cp "$MB/stock/$k" "$MB_SD/$k" 2>/dev/null
+        mb_bak_new=1
+      fi
+      echo "put $mb_w/want.$k $p" >> $mb_w/write.cmd
+      echo "get $p $mb_w/chk.$k" >> $mb_w/verify.cmd
+      echo "put $mb_w/live.$k $p" >> $mb_w/rollback.cmd
+      echo "$k $p" >> $mb_w/changed.items
+      mb_chg=$((mb_chg + 1))
+      mb_plmns=$((mb_plmns + 1))
+    done <<EOF
+$(mb_plmn_list)
+EOF
+  fi
+
   if [ $mb_bak_new = 1 ]; then
     mb_write_readme
     log "modemboost: stock modem EFS files backed up to $MB/stock and $MB_SD"
   fi
 
   if [ $mb_chg = 0 ]; then
+    mb_ims_apply
     echo "$mb_pda" > $MB/pda
-    echo "CA prune removed, LTE RRC/ML1 unlocked" > $MB/applied
+    [ -n "$mb_mccs" ] && echo "$mb_pda $mb_mccs" > $MB/sig
+    echo "EFS/MDB/SA/VoNR unlocked, EVS FEC" > $MB/applied
     log "modemboost: on; modem EFS already unlocked"
     return 0
   fi
@@ -1549,7 +1693,7 @@ EOF
   if [ $mb_ok = 1 ]; then
     while read -r k p; do
       [ -n "$k" ] || continue
-      cmp -s "$mb_w/want.$k" "$mb_w/chk.$k" || { log "modemboost: verify mismatch on $k"; mb_ok=0; }
+      [ -f "$mb_w/chk.$k" ] && cmp -s "$mb_w/want.$k" "$mb_w/chk.$k" || { log "modemboost: verify mismatch on $k"; mb_ok=0; }
     done < $mb_w/changed.items
     if [ $mb_prunes -gt 0 ]; then
       mb_pchk=$(head -n $mb_prunes $mb_w/verify.out | grep -c '^ENOENT$')
@@ -1566,9 +1710,11 @@ EOF
     fi
     return 1
   fi
+  mb_ims_apply
   echo "$mb_pda" > $MB/pda
-  echo "CA prune removed ($mb_prunes), LTE items unlocked ($mb_items)" > $MB/applied
-  log "modemboost: applied ($mb_prunes prune removed, $mb_items LTE items unlocked)"
+  [ -n "$mb_mccs" ] && echo "$mb_pda $mb_mccs" > $MB/sig
+  echo "prune -$mb_prunes, mdb -$mb_mdbs, items $mb_items, plmn $mb_plmns" > $MB/applied
+  log "modemboost: applied ($mb_prunes prune removed, $mb_mdbs mdb cleared, $mb_items items unlocked, $mb_plmns PLMN lists updated)"
   MODEM_DIRTY=1
 }
 
@@ -1576,17 +1722,20 @@ modemboost_restore() {
   mb_w=$R/mb_rst
   rm -rf $mb_w
   mkdir -p $mb_w
+  mb_ims_restore
   if [ -d $MB/stock ] && [ -n "$(ls -A $MB/stock 2>/dev/null)" ]; then mb_src=$MB/stock
   elif [ -d $MB_SD ] && [ -n "$(ls -A $MB_SD 2>/dev/null)" ]; then mb_src=$MB_SD
   else
     log "modemboost: no backup to restore"
-    rm -f $MB/applied
+    rm -f $MB/applied $MB/sig
     return 0
   fi
 
   {
     mb_prune_list | while read -r k p; do [ -f "$mb_src/$k" ] && echo "get $p $mb_w/live.$k"; done
+    mb_zero_list | while read -r k p; do [ -f "$mb_src/$k" ] && echo "get $p $mb_w/live.$k"; done
     mb_item_list | while read -r k sz mode p; do [ -f "$mb_src/$k" ] && echo "get $p $mb_w/live.$k"; done
+    mb_plmn_list | while read -r k p; do [ -f "$mb_src/$k" ] && echo "get $p $mb_w/live.$k"; done
   } | $EFST batch > $mb_w/read.out 2>>$L || { log "modemboost: can't read modem EFS"; return 1; }
 
   mb_chg=0
@@ -1603,6 +1752,8 @@ modemboost_restore() {
     mb_chg=$((mb_chg + 1))
   done <<EOF
 $(mb_prune_list)
+$(mb_zero_list)
+$(mb_plmn_list)
 EOF
 
   while read -r k sz mode p; do
@@ -1618,7 +1769,7 @@ EOF
 
   if [ $mb_chg = 0 ]; then
     log "modemboost: modem EFS files are already stock"
-    rm -f $MB/applied
+    rm -f $MB/applied $MB/sig
     return 0
   fi
 
@@ -1630,12 +1781,65 @@ EOF
   mb_ok=1
   while read -r k p; do
     [ -n "$k" ] || continue
-    cmp -s "$mb_src/$k" "$mb_w/chk.$k" || { log "modemboost: restore verify mismatch on $k"; mb_ok=0; }
+    [ -f "$mb_w/chk.$k" ] && cmp -s "$mb_src/$k" "$mb_w/chk.$k" || { log "modemboost: restore verify mismatch on $k"; mb_ok=0; }
   done < $mb_w/restored.list
   [ $mb_ok = 1 ] || return 1
-  rm -f $MB/applied
+  rm -f $MB/applied $MB/sig
   log "modemboost: stock modem EFS files restored ($mb_chg file(s))"
   MODEM_DIRTY=1
+}
+
+nocpthrot_on() {
+  [ -f $SDHMS_CP ] && [ -f $SDHMS_TM ] && [ "$(getprop dev.sdhms.mstc_disable)" = 1 ]
+}
+
+nocpthrot_restart() {
+  nc_old=$(pidof com.sec.android.sdhms 2>/dev/null)
+  [ -n "$nc_old" ] && kill $nc_old 2>/dev/null
+  nc_n=30
+  while [ $nc_n -gt 0 ]; do
+    nc_cur=$(pidof com.sec.android.sdhms 2>/dev/null)
+    if [ -n "$nc_cur" ] && [ "$nc_cur" != "$nc_old" ]; then
+      if [ "$1" = 1 ]; then
+        [ "$(getprop dev.sdhms.mstc_disable)" = 1 ] && return 0
+      else
+        [ "$(getprop dev.sdhms.mstc_disable)" != 1 ] && return 0
+      fi
+    fi
+    nc_n=$((nc_n - 1))
+    sleep 0.5
+  done
+  return 1
+}
+
+nocpthrot_apply() {
+  [ -d $SDHMS_DIR ] || { log "nocpthrot: $SDHMS_DIR missing"; return 1; }
+  nc_chg=0
+  for nc_f in $SDHMS_CP $SDHMS_TM; do
+    if [ ! -f "$nc_f" ]; then
+      : > "$nc_f" || { log "nocpthrot: can't create $nc_f"; return 1; }
+      nc_chg=1
+    fi
+    chown system:system "$nc_f" 2>/dev/null
+    chmod 600 "$nc_f" 2>/dev/null
+    chcon u:object_r:system_app_data_file:s0 "$nc_f" 2>/dev/null
+  done
+  if [ $nc_chg = 0 ] && nocpthrot_on; then
+    log "nocpthrot: on; SDHMS modem throttling already disabled"
+    return 0
+  fi
+  if nocpthrot_restart 1; then
+    log "nocpthrot: SDHMS modem throttling disabled (CP TM Off, dev.sdhms.mstc_disable=1)"
+  else
+    log "nocpthrot: flag files written; waiting for SDHMS (dev.sdhms.mstc_disable=$(getprop dev.sdhms.mstc_disable))"
+  fi
+}
+
+nocpthrot_off() {
+  [ -f $SDHMS_CP ] || [ -f $SDHMS_TM ] || return 1
+  rm -f $SDHMS_CP $SDHMS_TM
+  nocpthrot_restart 0 >/dev/null 2>&1 || true
+  return 0
 }
 
 modem_job() {
@@ -1670,6 +1874,8 @@ modem_job() {
 net_job() {
   if has nronly; then nronly_apply && rst_was=1
   else nronly_off; fi
+  if has nocpthrot; then nocpthrot_apply
+  elif nocpthrot_off; then log "nocpthrot: not picked; SDHMS modem throttling restored"; fi
   if has lmkfix; then lmkfix_apply
   elif lmk_off; then log "lmkfix: not picked; lmkd swap ratio restored"; fi
   if has netspeed; then netspeed_apply
@@ -1784,6 +1990,8 @@ why_not() {
     modemboost)
       [ -x $EFST ] || { echo "files/efstool is missing"; return; }
       [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
+    nocpthrot)
+      [ -d $SDHMS_DIR ] || echo "Samsung SDHMS data directory is missing" ;;
     features)
       ff_ok || echo "this firmware's $FF can't be edited" ;;
     hideksu)
@@ -1856,6 +2064,7 @@ is_on() {
     nronly) nr_ours ;;
     dual5g) [ -f $D5G/applied ] ;;
     modemboost) [ -f $MB/applied ] ;;
+    nocpthrot) nocpthrot_on ;;
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
     lmkfix) lmk_on ;;
@@ -2090,6 +2299,7 @@ status)
   echo "nronly:   $(nr_ours && echo "on (LTE only + 5G only)" || echo off)"
   echo "dual5g:   $([ -f $D5G/applied ] && echo "on (msim_plmns:$(cat $D5G/applied))" || echo off)$([ -f $D5G/stock/global_defines.xml ] && echo "; stock backup in $D5G/stock")"
   echo "modemboost: $([ -f $MB/applied ] && echo "on ($(cat $MB/applied))" || echo off)$([ -d $MB/stock ] && [ -n "$(ls -A $MB/stock 2>/dev/null)" ] && echo "; stock backup in $MB/stock")"
+  echo "nocpthrot: $(nocpthrot_on && echo "on (dev.sdhms.mstc_disable=1)" || echo off)"
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
   echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff))"
@@ -2122,6 +2332,7 @@ cleanup)
     else say "modemboost: COULD NOT restore modem EFS files; backup in $MB_SD"; cp -r $MB $MB_SD/state 2>/dev/null; fi
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
+  nocpthrot_off && say "nocpthrot: SDHMS modem throttling restored"
   hotspot5g_off && say "hotspot5g: Wi-Fi country override cleared"
   lmk_off && say "lmkfix: lmkd swap ratio restored"
   ns_off && say "netspeed: network_speed restored"

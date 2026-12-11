@@ -832,7 +832,8 @@ const TWEAKS = [
   { id: "callrec", cat: "conn", name: "Native call recording", desc: "Unlocks Samsung's built-in call recorder in the Phone app.", tech: "Unlocks Samsung's built-in call recorder in Phone > Settings > Record calls (including during held calls) by editing the decoded carrier cscfeature.xml via bind mount." },
   { id: "nronly", cat: "conn", name: "5G Only & LTE Only network modes", desc: "Adds LTE only and 5G only (SA) choices to Network mode for both SIMs.", tech: "Adds LTE only and 5G only (SA) choices to Settings > Connections > Mobile networks > Network mode for both SIMs." },
   { id: "dual5g", cat: "conn", persist: "unpick", name: "Dual SIM 5G (5G+5G DSDS)", desc: "Allows both SIMs to use 5G standalone at the same time.", tech: "Adds your SIM MCCs to Qualcomm policyman msim_plmns in modem EFS (with automatic stock backup to state dir and Download/s25tweaks-modem-backup), restarting the modem only." },
-  { id: "modemboost", cat: "conn", persist: "unpick", name: "Modem CA & LTE/5G EFS unlock", desc: "Removes carrier CA pruning, unlocks LTE RRC features, and enables multi-antenna weak-signal cell search (re-applies after firmware updates).", tech: "Deletes LTE/5G CA prune files (prune_ca_combos*, cap_prune*), sets lte_feature_enable* to 0xFF and lte_feature_disable* to 0x00, and disables PRx-only search (srch_prx_only_thresh) via EFS2 item protocol. Leaves RF calibration and SAR/Plimit untouched, backs up stock files to state dir and Download/s25tweaks-modem-backup/modemboost, and restarts the modem only when EFS changes." },
+  { id: "modemboost", cat: "conn", persist: "unpick", name: "Modem CA, Rel-16 & 5G/VoLTE unlock", desc: "Removes CA/MDB pruning, upgrades 3GPP Release to Rel-16, unlocks 5G SA/VoNR allowlists, and enables multi-antenna search + VoLTE EVS FEC.", tech: "Deletes prune_ca_combos*/cap_prune*, clears /mdb/ plmn2cacombos_* and plmn2features* (unlocking Rel-16, EN-DC, DL 1024QAM, ROHC, UDC), sets lte_feature_enable*=0xFF, lte_feature_disable*=0x00, disables PRx-only search (srch_prx_only_thresh), enables nr5g_full_voice_support, appends active SIM MCCs to sa_plmn_permit_list* and ss_vonr_allowed_list*, and enables evs_channel_aware_receive=2 in imsservice. Leaves RF calibration and SAR Plimit untouched, backs up stock files to state dir and Download/s25tweaks-modem-backup/modemboost, and restarts the modem only when EFS changes." },
+  { id: "nocpthrot", cat: "conn", persist: "unpick", name: "Disable SDHMS modem throttling", desc: "Stops Samsung SDHMS from dropping CA/5G under heat, charging, or screen-off idle (trades battery and heat for stable signal).", tech: "Creates Samsung SDHMS built-in disable flags (/data/data/com.sec.android.sdhms/sdhms_cp_low_mode_disable and sdhms_lte_fallback_disable, equivalent to CP TM Off) and restarts com.sec.android.sdhms without rebooting Android (verifies dev.sdhms.mstc_disable=1). Un-pick and apply to restore stock thermal and idle modem power saving." },
 
   { id: "hideksu", cat: "system", name: "Hide KernelSU & mounts from apps", desc: "Hides KernelSU manager and module mounts from user-installed apps.", tech: "Binds a patched services.jar (compiled with ART dex2oat64 speed-profile) that hides me.weishu.kernelsu, plus runs the native hidemnt daemon to detach module mounts in user-installed apps' mount namespaces." },
   { id: "chargewatts", cat: "system", name: "Real-time charging speed in watts", desc: "Shows live battery power in watts and throttling reason while charging.", tech: "Shows live battery power in watts and throttling reason on the lock screen, charging notification, and Always On Display (supports both built-in AOD 8.9.65.90 and Galaxy Store 8.9.67.3, with automatic SystemUI crash-loop rollback)." },
@@ -873,7 +874,7 @@ function sym(name, cls) {
   return h("span", { class: "sym" + (cls ? " " + cls : ""), "aria-hidden": "true", text: String.fromCodePoint(parseInt(SYM[name] || SYM.auto_awesome, 16)) });
 }
 const ICON_OF = {
-  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune",
+  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune", nocpthrot: "bolt",
   hideksu: "shield", chargewatts: "bolt", lmkfix: "restart_alt", nosecure: "smartphone", netspeed: "signal_cellular_alt", volmonfix: "graphic_eq",
   battery: "battery_full", wearretry: "watch", features: "volume_up",
 };
@@ -885,7 +886,7 @@ const TWEAK = Object.fromEntries(TWEAKS.map(t => [t.id, t]));
 const IDS = TWEAKS.map(t => t.id);
 
 const STAYS_FALLBACK = "battery callrec hotspot6g hideksu".split(" ");
-const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "chargewatts", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
+const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "nocpthrot", "chargewatts", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
 const HELPERS = {
   hidemnt: "HideKSU's mount hiding",
   recorder: "the log recorder",
@@ -897,7 +898,8 @@ const WHERE = {
   callrec: ["Native call recording", "Phone app > Settings > Record calls."],
   nronly: ["5G Only & LTE Only", "Settings > Connections > Mobile networks > Network mode (each SIM). 5G only drops to no signal where there is no standalone 5G."],
   dual5g: ["Dual SIM 5G", "Both SIMs can use 5G standalone at the same time (coverage dependent). To undo, un-pick it and apply, or use Restore Dual 5G modem backup under More options."],
-  modemboost: ["Modem CA & LTE/5G EFS unlock", "Carrier CA prune files are removed, LTE RRC feature masks are unlocked, and multi-antenna cell search is active. Re-checks on boot after firmware updates. To undo, un-pick it and apply, or use Restore Modem EFS boost backup under More options."],
+  modemboost: ["Modem CA, Rel-16 & 5G/VoLTE unlock", "CA/MDB pruning is removed (Rel-16 + EN-DC), 5G SA/VoNR allowlists include your SIM country, multi-antenna search is on, and VoLTE EVS Channel-Aware FEC is enabled. To undo, un-pick it and apply, or use Restore Modem EFS boost backup under More options."],
+  nocpthrot: ["Disable SDHMS modem throttling", "Samsung SDHMS CP Thermal Mitigation and CpLowMode are off (dev.sdhms.mstc_disable=1). Un-pick and apply in warm weather or when battery life matters more than keeping CA/5G under load."],
   hideksu: ["Hide KernelSU & mounts", "Nothing to set: me.weishu.kernelsu is hidden via patched services.jar and module mounts are detached in user apps via hidemnt."],
   chargewatts: ["Charging speed in watts", "Plug in: lock screen, Always On Display, and charging notification show live watts and throttling reason. Un-pick and apply if SystemUI or AOD misbehaves."],
   lmkfix: ["Aggressive app killing fix", "Nothing to set: ro.lmk.swap_compression_ratio=3 is active and lmkd is reloaded so background apps stay open longer."],
@@ -2193,7 +2195,8 @@ function installMock() {
     if (has("callrec")) add(0.4, "callrec: call recording on in EUX's carrier config");
     if (has("nronly")) add(0.3, "nronly: LTE only and 5G only modes enabled");
     if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s25tweaks/dual5g/stock and /sdcard/Download/s25tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns updated with 257-*"); }
-    if (has("modemboost")) { add(0.5, "modemboost: stock modem EFS files backed up to /data/adb/s25tweaks/modemboost/stock and /sdcard/Download/s25tweaks-modem-backup/modemboost"); add(0.4, "modemboost: applied (4 prune removed, 5 LTE items unlocked)"); }
+    if (has("modemboost")) { add(0.5, "modemboost: stock modem EFS files backed up to /data/adb/s25tweaks/modemboost/stock and /sdcard/Download/s25tweaks-modem-backup/modemboost"); add(0.4, "modemboost: applied (4 prune removed, 4 mdb cleared, 6 items unlocked, 4 PLMN lists updated)"); }
+    if (has("nocpthrot")) add(0.3, "nocpthrot: SDHMS modem throttling disabled (CP TM Off, dev.sdhms.mstc_disable=1)");
     if (has("dual5g") || has("modemboost")) { add(0.3, "modem: restarting modem (no signal for ~15 s)"); add(4, "modem: modem back up"); }
     if (has("hideksu")) { add(0.3, "hideksu: compiling the patched jar for the framework"); add(2.5, "hideksu: patched services.jar bound and hidemnt running"); }
     if (has("battery")) add(0.4, "battery: sec_auth exposed and EU battery page enabled");
@@ -2240,7 +2243,7 @@ function installMock() {
       phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "25701" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
       h5: { cc: "SG", freq: st.h5freq || "5180-5240", hostapd: true },
-      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("hideksu"), tw("chargewatts"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
+      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("hideksu"), tw("chargewatts"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
   }
   function parts(cmd) {
     let out = "", err = "", delay = 150;
