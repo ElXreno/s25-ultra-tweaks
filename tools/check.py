@@ -152,7 +152,7 @@ def check_payloads():
         print("OK: no out/payloads directory to validate")
         return
     rows = 0
-    for kind_dir in ("hideksu", "chargewatts", "hostapd"):
+    for kind_dir in ("hideksu", "chargewatts", "hostapd", "btoffload"):
         d = os.path.join(pdir, kind_dir)
         if not os.path.isdir(d):
             continue
@@ -166,7 +166,7 @@ def check_payloads():
                         continue
                     assert len(parts) == 5, f"bad row in {kind_dir}/{name}: {line.strip()!r}"
                     kind, sm, pm, fname, _label = parts
-                    assert kind in ("hideksu", "systemui", "aod", "hostapd"), f"bad kind {kind!r}"
+                    assert kind in ("hideksu", "systemui", "aod", "hostapd", "btoffload"), f"bad kind {kind!r}"
                     assert HEX32.match(sm) and HEX32.match(pm), f"bad MD5 in {kind_dir}/{name}"
                     assert os.path.isfile(os.path.join(d, fname)), f"missing payload file {kind_dir}/{fname}"
                     rows += 1

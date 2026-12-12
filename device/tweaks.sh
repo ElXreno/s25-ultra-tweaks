@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts btoffload lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -92,6 +92,12 @@ LMK_RO=ro.lmk.swap_compression_ratio
 LMK_DC=persist.device_config.lmkd_native.swap_compression_ratio
 LMK_VAL=3
 LMK_UNDO=$V/undo/lmkfix
+BT_PKG=com.android.bluetooth
+BT_PROP=persist.bluetooth.samsung.a2dp_offload.cap
+BT_CAP_STOCK=sbc-aptx-ssc-hifi
+BT_CAP_ON=sbc-aac-aptx-ldac-ssc-hifi
+BT_TMP=/dev/s25tweaks_btoffload
+BT_BAD=$V/btoffload.bad
 NS_KEY=network_speed
 NS_UNDO=$V/undo/netspeed
 VM_KEY=volume_monitor
@@ -1253,6 +1259,197 @@ cw_job() {
   echo $cw_restart > $R/cw.restart
 }
 
+bt_apk() {
+  bta=$(pm path $BT_PKG 2>/dev/null | sed -n 's/^package://p' | head -n 1)
+  if [ -n "$bta" ] && [ -f "$bta" ]; then echo "$bta"; return 0; fi
+  for bta in /apex/com.android.bt/app/Bluetooth*/Bluetooth.apk; do
+    [ -f "$bta" ] && { echo "$bta"; return 0; }
+  done
+  return 1
+}
+
+bt_ver_apk() {
+  [ -n "$1" ] || return 1
+  bt_rel=${1#/apex/com.android.bt/}
+  [ "$bt_rel" != "$1" ] || return 1
+  for bt_v in /apex/com.android.bt@*/"$bt_rel"; do
+    [ -f "$bt_v" ] && { echo "$bt_v"; return 0; }
+  done
+  return 1
+}
+
+bt_row() {
+  btr_a=$(bt_apk)
+  [ -n "$btr_a" ] && [ -f $MF ] || return 1
+  btr_m=$(md5 "$btr_a")
+  awk -v m="$btr_m" '$1 == "btoffload" && ($2 == m || $3 == m) { print $2, $3, $4, $5; exit }' $MF
+}
+
+bt_builds() { [ -f $MF ] && awk '$1 == "btoffload" { print $5 }' $MF | sort -u | tr '\n' ',' | sed 's/,$//; s/,/, /g'; }
+bt_prop_on() { case "$(getprop $BT_PROP)" in *ldac*) return 0 ;; *) return 1 ;; esac; }
+bt_zbound() { bt_zp=$(pidof zygote64 | cut -d' ' -f1); [ -n "$bt_zp" ] && grep -q " $1 " /proc/$bt_zp/mountinfo 2>/dev/null; }
+bt_patched() {
+  btp_a=$(bt_apk)
+  [ -n "$btp_a" ] && bound "$btp_a" && bt_zbound "$btp_a" || return 1
+  set -- $(bt_row)
+  [ -n "$2" ] && [ "$(md5 "$btp_a")" = "$2" ]
+}
+bt_proc_using() {
+  btu_p=$(pidof $BT_PKG | cut -d' ' -f1)
+  [ -z "$btu_p" ] && return 0
+  btu_i=$(stat -c %i $BT_TMP/Bluetooth.apk 2>/dev/null)
+  [ -n "$btu_i" ] && awk -v i="$btu_i" '$5 == i && $6 ~ /Bluetooth\.apk$/ { f = 1 } END { exit !f }' /proc/$btu_p/maps 2>/dev/null
+}
+bt_on() { bt_prop_on && bt_patched && bt_proc_using; }
+bt_bad() { [ "${S25T_BOOT:-0}" = 1 ] && [ -s $BT_BAD ] && [ "$(cut -d' ' -f1 $BT_BAD)" = "$(bt_row | cut -d' ' -f2)" ]; }
+
+bt_umount_ns() {
+  bt_zp=$(pidof zygote64 | cut -d' ' -f1)
+  for bt_t in "$1" "$2"; do
+    [ -n "$bt_t" ] || continue
+    [ -n "$bt_zp" ] && grep -q " $bt_t " /proc/$bt_zp/mountinfo 2>/dev/null &&
+      nsenter -t "$bt_zp" -m -- umount -l "$bt_t" 2>/dev/null || true
+    bound "$bt_t" && umount -l "$bt_t" 2>/dev/null || true
+  done
+}
+
+bt_mount_ns() {
+  bt_zp=$(pidof zygote64 | cut -d' ' -f1)
+  [ -n "$bt_zp" ] || return 1
+  for bt_t in "$2" "$3"; do
+    [ -n "$bt_t" ] || continue
+    mount -o bind "$1" "$bt_t" || return 1
+    [ -x $HIDEMNT ] && $HIDEMNT rdonly "$bt_t" 2>/dev/null || mount -o remount,ro,bind "$bt_t" 2>/dev/null || true
+    nsenter -t "$bt_zp" -m -- mount -o bind "$1" "$bt_t" || return 1
+    nsenter -t "$bt_zp" -m -- mount -o remount,ro,bind "$bt_t" 2>/dev/null || true
+  done
+  return 0
+}
+
+bt_stable() {
+  bts_n=0; bts_p=""; bts_c=0; bts_x=0
+  while [ $bts_n -lt 15 ]; do
+    bts_q=$(pidof $BT_PKG | cut -d' ' -f1)
+    if [ -n "$bts_q" ]; then
+      if [ "$bts_q" = "$bts_p" ]; then bts_c=$((bts_c + 1)); [ $bts_c -ge 3 ] && return 0
+      else bts_c=0; [ -n "$bts_p" ] && { bts_x=$((bts_x + 1)); [ $bts_x -ge 3 ] && return 1; }; fi
+      bts_p=$bts_q
+    else
+      bts_c=0
+    fi
+    sleep 1
+    bts_n=$((bts_n + 1))
+  done
+  return 1
+}
+
+bt_restart() {
+  btr_en=$(settings get global bluetooth_on 2>/dev/null)
+  case "$btr_en" in
+    1|2)
+      svc bluetooth disable >/dev/null 2>&1
+      btr_n=20
+      while [ $btr_n -gt 0 ] && [ -n "$(pidof $BT_PKG)" ]; do btr_n=$((btr_n - 1)); sleep 0.2; done
+      btr_p=$(pidof $BT_PKG)
+      [ -n "$btr_p" ] && { kill $btr_p 2>/dev/null; sleep 0.5; }
+      svc bluetooth enable >/dev/null 2>&1
+      return 0 ;;
+    *)
+      btr_p=$(pidof $BT_PKG)
+      [ -n "$btr_p" ] && kill $btr_p 2>/dev/null
+      return 2 ;;
+  esac
+}
+
+btoffload_off() {
+  bto_a=$(bt_apk)
+  bto_va=$(bt_ver_apk "$bto_a")
+  bto_was=0
+  if bt_prop_on || { [ -n "$bto_a" ] && { bound "$bto_a" || bt_zbound "$bto_a"; }; } || [ -f $BT_TMP/Bluetooth.apk ]; then
+    bto_was=1
+  fi
+  [ $bto_was = 1 ] || return 1
+  RP=/data/adb/ksu/bin/resetprop
+  if bt_prop_on && [ -x $RP ]; then
+    $RP -n $BT_PROP $BT_CAP_STOCK 2>/dev/null || true
+  fi
+  bt_umount_ns "$bto_a" "$bto_va"
+  rm -f $BT_TMP/Bluetooth.apk
+  mounted $BT_TMP tmpfs && umount -l $BT_TMP 2>/dev/null || true
+  bt_restart >/dev/null 2>&1 || true
+  return 0
+}
+
+btoffload_apply() {
+  bt_a=$(bt_apk)
+  [ -n "$bt_a" ] || { log "btoffload: Bluetooth.apk not found; skipped"; return 1; }
+  bt_va=$(bt_ver_apk "$bt_a")
+  set -- $(bt_row)
+  [ -n "$3" ] || { log "btoffload: Bluetooth.apk (md5 $(md5 "$bt_a")) isn't in bundled payloads ($(bt_builds)); skipped"; return 1; }
+  if bt_bad; then
+    log "btoffload: skipped: Bluetooth didn't stay up with patched copy last time; apply from WebUI to retry"
+    return 1
+  fi
+  if bt_on; then
+    log "btoffload: already on (LDAC/AAC A2DP hardware offload)"
+    return 0
+  fi
+  RP=/data/adb/ksu/bin/resetprop
+  [ -x $RP ] || { log "btoffload: KernelSU resetprop not found; skipped"; return 1; }
+  pf=$MFD/btoffload/$3
+  mkdir -p $PL/btoffload
+  P=$PL/btoffload/Bluetooth.apk
+  if [ "$(md5 $P)" != "$2" ]; then
+    [ -f "$pf" ] || { log "btoffload: bundled patch $pf missing"; return 1; }
+    [ -x $ZSTD ] || { log "btoffload: files/zstd missing"; return 1; }
+    bound "$bt_a" && bt_umount_ns "$bt_a" "$bt_va"
+    [ "$(md5 "$bt_a")" = "$1" ] || { log "btoffload: stock Bluetooth.apk MD5 mismatch"; return 1; }
+    $ZSTD -q -f -d --long=28 --patch-from="$bt_a" "$pf" -o "$P.new" || {
+      rm -f "$P.new"
+      log "btoffload: zstd patch apply failed"
+      return 1
+    }
+    [ "$(md5 $P.new)" = "$2" ] || { rm -f "$P.new"; log "btoffload: rebuilt Bluetooth.apk MD5 mismatch"; return 1; }
+    mv "$P.new" "$P"
+  fi
+  mkdir -p $BT_TMP
+  mounted $BT_TMP tmpfs || mount -t tmpfs -o mode=755,seclabel s25tweaks_btoffload $BT_TMP || {
+    log "btoffload: couldn't mount tmpfs"
+    return 1
+  }
+  cp "$P" $BT_TMP/Bluetooth.apk &&
+    chmod 644 $BT_TMP/Bluetooth.apk &&
+    chcon "$(ls -Z "$bt_a" | cut -d' ' -f1)" $BT_TMP/Bluetooth.apk || {
+    log "btoffload: couldn't stage patched Bluetooth.apk"
+    return 1
+  }
+  bt_t=$(stat -c %y "$bt_a" 2>/dev/null)
+  [ -n "$bt_t" ] && touch -r "$bt_a" $BT_TMP/Bluetooth.apk
+  $RP -n $BT_PROP $BT_CAP_ON || { log "btoffload: failed to set $BT_PROP"; return 1; }
+  bt_umount_ns "$bt_a" "$bt_va"
+  if ! bt_mount_ns $BT_TMP/Bluetooth.apk "$bt_a" "$bt_va"; then
+    btoffload_off
+    log "btoffload: couldn't bind patched Bluetooth.apk"
+    return 1
+  fi
+  bt_restart
+  bt_rc=$?
+  if [ $bt_rc = 0 ]; then
+    if bt_stable; then
+      rm -f $BT_BAD
+    else
+      echo "$2" > $BT_BAD
+      btoffload_off
+      log "btoffload: skipped: com.android.bluetooth didn't stay up with patched copy; stock restored"
+      return 1
+    fi
+  else
+    rm -f $BT_BAD
+  fi
+  log "btoffload: on (LDAC/AAC A2DP hardware offload enabled)"
+  return 0
+}
+
 d5g_mccs() {
   for n in $(getprop gsm.sim.operator.numeric | tr ',' ' ') $(getprop gsm.operator.numeric | tr ',' ' '); do
     m=$(echo "$n" | cut -c1-3)
@@ -2040,7 +2237,7 @@ apply_up() {
   ON_E=""
   for x in $picks; do
     case $x in
-      chargewatts|hotspot5g|hotspot6g|nosecure) continue ;;
+      chargewatts|btoffload|hotspot5g|hotspot6g|nosecure) continue ;;
     esac
     is_on $x && ON_E="$ON_E $x"
   done
@@ -2141,6 +2338,14 @@ why_not() {
       else
         echo "SystemUI (md5 $(md5 $SYSUI)) isn't in bundled payloads ($(cw_builds systemui)); run tools/chargewatts/build.sh"
       fi ;;
+    btoffload)
+      [ -x $ZSTD ] || { echo "files/zstd is missing"; return; }
+      [ -x /data/adb/ksu/bin/resetprop ] || { echo "needs KernelSU resetprop"; return; }
+      set -- $(bt_row)
+      if [ -n "$3" ] && [ -f "$MFD/btoffload/$3" ]; then :
+      else
+        echo "Bluetooth.apk (md5 $(md5 "$(bt_apk)")) isn't in bundled payloads ($(bt_builds)); run tools/btoffload/build.sh"
+      fi ;;
     lmkfix)
       grep -qs ro.lmk.swap_compression_ratio /system/bin/lmkd || { echo "this phone's lmkd has no swap_compression_ratio setting"; return; }
       [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU resetprop" ;;
@@ -2196,6 +2401,7 @@ is_on() {
     txboost) [ -f $TB/applied ] ;;
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
+    btoffload) bt_on ;;
     lmkfix) lmk_on ;;
     nosecure) nsec_on ;;
     netspeed) ns_on ;;
@@ -2355,6 +2561,9 @@ WN_EOF
   if has nosecure; then nosecure_apply
   elif nsec_on; then nsec_set 0 && log "nosecure: not picked; FLAG_SECURE restored"; fi
 
+  if has btoffload; then btoffload_apply
+  elif btoffload_off; then log "btoffload: not picked; stock Bluetooth A2DP offload restored"; fi
+
   cw_settle
 
   if has hotspot6g && case "${ON_E:-} " in *" hotspot6g "*) false ;; esac; then
@@ -2432,6 +2641,7 @@ status)
   echo "txboost:  $([ -f $TB/applied ] && echo "on ($(cat $TB/applied))" || echo off)$([ -f $TB/stock/rtsar_config ] && echo "; stock backup in $TB/stock")"
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
+  echo "btoffload: $(bt_on && echo "on ($(getprop $BT_PROP))" || echo "off ($(getprop $BT_PROP))")"
   echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff))"
   echo "nosecure: $(nsec_on && echo on || echo off)"
   echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY=$(settings get system $NS_KEY 2>/dev/null))"
@@ -2470,6 +2680,7 @@ cleanup)
   nocpthrot_off && say "nocpthrot: SDHMS modem throttling restored"
   hotspot5g_off && say "hotspot5g: Wi-Fi country override cleared"
   lmk_off && say "lmkfix: lmkd swap ratio restored"
+  btoffload_off && say "btoffload: stock Bluetooth A2DP offload restored"
   ns_off && say "netspeed: network_speed restored"
   volmon_off && say "volmonfix: volume_monitor restored"
   rm -f /dev/s25tweaks_efstool /dev/s25tweaks_sqlite3

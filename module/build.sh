@@ -57,7 +57,7 @@ done
 MF=$S/files/payloads/manifest
 : > "$MF"
 if [ -d "$PAYLOAD_DIR" ]; then
-  for kind_dir in hideksu chargewatts hostapd; do
+  for kind_dir in hideksu chargewatts hostapd btoffload; do
     [ -d "$PAYLOAD_DIR/$kind_dir" ] || continue
     mkdir -p "$S/files/payloads/$kind_dir"
     shopt -s nullglob
