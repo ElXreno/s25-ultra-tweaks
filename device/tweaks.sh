@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts btoffload lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts btoffload noleaudio lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -101,6 +101,8 @@ BT_CAP_STOCK=sbc-aptx-ssc-hifi
 BT_CAP_ON=sbc-aac-aptx-ldac-ssc-hifi
 BT_TMP=/dev/s25tweaks_btoffload
 BT_BAD=$V/btoffload.bad
+LEA_PROPS="bluetooth.profile.bap.broadcast.assist.enabled bluetooth.profile.bap.broadcast.source.enabled bluetooth.profile.bap.unicast.client.enabled bluetooth.profile.csip.set_coordinator.enabled bluetooth.profile.hap.client.enabled bluetooth.profile.mcp.server.enabled bluetooth.profile.ccp.server.enabled bluetooth.profile.vcp.controller.enabled persist.bluetooth.samsung.leaudio.livecast"
+LEA_UNDO=$V/undo/noleaudio
 NS_KEY=network_speed
 NS_UNDO=$V/undo/netspeed
 VM_KEY=volume_monitor
@@ -1393,6 +1395,77 @@ btoffload_off() {
   rm -f $BT_TMP/Bluetooth.apk
   mounted $BT_TMP tmpfs && umount -l $BT_TMP 2>/dev/null || true
   bt_restart >/dev/null 2>&1 || true
+  bt_restarted=1
+  return 0
+}
+
+lea_props_off() {
+  for lp_p in $LEA_PROPS; do
+    [ "$(getprop "$lp_p")" = false ] || return 1
+  done
+  return 0
+}
+
+lea_live_off() {
+  ! dumpsys bluetooth_manager 2>/dev/null | grep -q '^Profile: LeAudioService'
+}
+
+lea_on() {
+  lea_props_off && lea_live_off
+}
+
+noleaudio_apply() {
+  RP=/data/adb/ksu/bin/resetprop
+  [ -x $RP ] || { log "noleaudio: KernelSU resetprop not found; skipped"; return 1; }
+  mkdir -p $V/undo
+  if [ ! -f $LEA_UNDO ]; then
+    : > $LEA_UNDO.new
+    for lp_p in $LEA_PROPS; do
+      echo "$lp_p $(getprop "$lp_p")" >> $LEA_UNDO.new
+    done
+    mv -f $LEA_UNDO.new $LEA_UNDO
+  fi
+  lp_chg=0
+  for lp_p in $LEA_PROPS; do
+    if [ "$(getprop "$lp_p")" != false ]; then
+      $RP -n "$lp_p" false || { log "noleaudio: failed to set $lp_p"; return 1; }
+      lp_chg=1
+    fi
+  done
+  if [ $lp_chg = 0 ] && lea_live_off; then
+    log "noleaudio: already on (LE Audio and Auracast profiles disabled)"
+    return 0
+  fi
+  BT_DIRTY=1
+  log "noleaudio: LE Audio and Auracast profiles disabled"
+  return 0
+}
+
+noleaudio_off() {
+  lp_need=0
+  if [ -f $LEA_UNDO ]; then
+    lp_need=1
+  else
+    for lp_p in $LEA_PROPS; do
+      [ "$(getprop "$lp_p")" = false ] && { lp_need=1; break; }
+    done
+  fi
+  [ $lp_need = 1 ] || return 1
+  RP=/data/adb/ksu/bin/resetprop
+  [ -x $RP ] || return 1
+  if [ -f $LEA_UNDO ]; then
+    while read -r lp_p lp_v; do
+      [ -n "$lp_p" ] || continue
+      if [ -n "$lp_v" ]; then $RP -n "$lp_p" "$lp_v" 2>/dev/null || true
+      else $RP -d "$lp_p" 2>/dev/null || true; fi
+    done < $LEA_UNDO
+    rm -f $LEA_UNDO
+  else
+    for lp_p in $LEA_PROPS; do
+      $RP -n "$lp_p" true 2>/dev/null || true
+    done
+  fi
+  BT_DIRTY=1
   return 0
 }
 
@@ -1450,6 +1523,7 @@ btoffload_apply() {
   fi
   bt_restart
   bt_rc=$?
+  bt_restarted=1
   if [ $bt_rc = 0 ]; then
     if bt_stable; then
       rm -f $BT_BAD
@@ -2253,7 +2327,7 @@ apply_up() {
   ON_E=""
   for x in $picks; do
     case $x in
-      chargewatts|btoffload|hotspot5g|hotspot6g|nosecure) continue ;;
+      chargewatts|btoffload|noleaudio|hotspot5g|hotspot6g|nosecure) continue ;;
     esac
     is_on $x && ON_E="$ON_E $x"
   done
@@ -2362,6 +2436,8 @@ why_not() {
       else
         echo "Bluetooth.apk (md5 $(md5 "$(bt_apk)")) isn't in bundled payloads ($(bt_builds)); run tools/btoffload/build.sh"
       fi ;;
+    noleaudio)
+      [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU resetprop" ;;
     lmkfix)
       grep -qs ro.lmk.swap_compression_ratio /system/bin/lmkd || { echo "this phone's lmkd has no swap_compression_ratio setting"; return; }
       [ -x /data/adb/ksu/bin/resetprop ] || echo "needs KernelSU resetprop" ;;
@@ -2418,6 +2494,7 @@ is_on() {
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
     btoffload) bt_on ;;
+    noleaudio) lea_on ;;
     lmkfix) lmk_on ;;
     nosecure) nsec_on ;;
     netspeed) ns_on ;;
@@ -2577,8 +2654,18 @@ WN_EOF
   if has nosecure; then nosecure_apply
   elif nsec_on; then nsec_set 0 && log "nosecure: not picked; FLAG_SECURE restored"; fi
 
+  BT_DIRTY=0
+  bt_restarted=0
+  if has noleaudio; then noleaudio_apply
+  elif noleaudio_off; then log "noleaudio: not picked; stock LE Audio and Auracast profiles restored"; fi
+
   if has btoffload; then btoffload_apply
   elif btoffload_off; then log "btoffload: not picked; stock Bluetooth A2DP offload restored"; fi
+
+  if [ "$BT_DIRTY" = 1 ] && [ "$bt_restarted" = 0 ]; then
+    bt_restart >/dev/null 2>&1
+    [ $? = 0 ] && bt_stable >/dev/null 2>&1 || true
+  fi
 
   cw_settle
 
@@ -2658,6 +2745,7 @@ status)
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
   echo "btoffload: $(bt_on && echo "on ($(getprop $BT_PROP))" || echo "off ($(getprop $BT_PROP))")"
+  echo "noleaudio: $(lea_on && echo "on (LE Audio and Auracast profiles off)" || echo off)"
   echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff), swappiness $(lmk_swap))"
   echo "nosecure: $(nsec_on && echo on || echo off)"
   echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY=$(settings get system $NS_KEY 2>/dev/null))"
@@ -2697,6 +2785,7 @@ cleanup)
   hotspot5g_off && say "hotspot5g: Wi-Fi country override cleared"
   lmk_off && say "lmkfix: lmkd swap ratio restored"
   btoffload_off && say "btoffload: stock Bluetooth A2DP offload restored"
+  noleaudio_off && { bt_restart >/dev/null 2>&1 || true; say "noleaudio: stock LE Audio and Auracast profiles restored"; }
   ns_off && say "netspeed: network_speed restored"
   volmon_off && say "volmonfix: volume_monitor restored"
   rm -f /dev/s25tweaks_efstool /dev/s25tweaks_sqlite3

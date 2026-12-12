@@ -5,7 +5,7 @@ Offline all-in-one bundle: static `aarch64` native helpers (`hidemnt`, `omcdec`,
 
 Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dtechterminal/s23-ultra-tweaks) (GPL-2.0).
 
-## Features (18 tweaks)
+## Features (19 tweaks)
 
 ### Connectivity & Carrier
 - `hotspot5g`: Forces Wi-Fi regulatory country code (`SG` by default; override via `/data/adb/s25tweaks/hotspot5g-cc`), enables dynamic STA country update, and bind-mounts a `hostapd` binary patch (`zstd --patch-from`) so 5 GHz Mobile Hotspot uses a configurable frequency list with survey-based ACS (default `5180-5240` = ch 36-48 on 80 MHz, visible to clients in BY/EU/US) or a fixed 5 GHz channel (configurable in WebUI or `/data/adb/s25tweaks/hotspot5g-freqlist`) instead of Samsung's hardcoded ch 149. 2.4 GHz and 6 GHz stay untouched.
@@ -21,6 +21,7 @@ Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dt
 - `hideksu`: Patches `services.jar` (`zstd --patch-from` delta + ART `speed-profile` odex cache) to hide `me.weishu.kernelsu`, plus runs `hidemnt` to detach module mounts in user-installed apps' mount namespaces.
 - `chargewatts`: Displays real-time charging power in watts (microamp-corrected for S25U) and throttling reason on lock screen, charging notification, and Always On Display (built-in and Galaxy Store AOD), with automatic SystemUI crash-loop rollback.
 - `btoffload`: Enables Qualcomm ADSP hardware A2DP offload for LDAC (96 kHz/32-bit with hardware ABR) and AAC by setting `persist.bluetooth.samsung.a2dp_offload.cap=sbc-aac-aptx-ldac-ssc-hifi` and bind-mounting a minimal `Bluetooth.apk` patch (`zstd --patch-from`, automatic rollback on crash) that removes Samsung's Java-side LDAC/AAC offload blocks while preserving Multi Sound, Dual Audio, Spatial Audio, and SSC UHQ fallbacks.
+- `noleaudio`: Disables Bluetooth LE Audio and Auracast profiles (`bluetooth.profile.bap.*`, `csip.set_coordinator`, `hap.client`, `mcp.server`, `ccp.server`, `vcp.controller`, `persist.bluetooth.samsung.leaudio.livecast`) via `resetprop` and restarts Bluetooth, eliminating the 24/7 background LE Audio scan (`0x184e`/`0x1853`) while keeping classic A2DP/LDAC, HFP, HID, GATT, and Wear OS watches intact.
 - `lmkfix`: Sets `ro.lmk.swap_compression_ratio=3` (reloading `lmkd`) and `sys.sysctl.swappiness=60` (kernel MGLRU default instead of Samsung's `100`) to prevent premature background app kills and excessive zram churn.
 - `nosecure`: Enables WindowManager `mDisableSecureWindows` at runtime for screenshots/recording in `FLAG_SECURE` apps.
 - `netspeed`: Enables Samsung's status bar network speed indicator.
