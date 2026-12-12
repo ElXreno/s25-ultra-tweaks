@@ -91,7 +91,10 @@ H6_NO=$V/hotspot6g.no
 LMK_RO=ro.lmk.swap_compression_ratio
 LMK_DC=persist.device_config.lmkd_native.swap_compression_ratio
 LMK_VAL=3
+LMK_SWAP=60
+LMK_SWAP_PROP=sys.sysctl.swappiness
 LMK_UNDO=$V/undo/lmkfix
+LMK_SWAP_UNDO=$V/undo/lmkfix-swap
 BT_PKG=com.android.bluetooth
 BT_PROP=persist.bluetooth.samsung.a2dp_offload.cap
 BT_CAP_STOCK=sbc-aptx-ssc-hifi
@@ -892,27 +895,40 @@ lmk_eff() {
   case "$v" in ''|*[!0-9]*) v=1 ;; esac
   echo $v
 }
-lmk_on() { [ "$(lmk_eff)" = $LMK_VAL ]; }
+lmk_swap() { cat /proc/sys/vm/swappiness 2>/dev/null; }
+lmk_on() { [ "$(lmk_eff)" = $LMK_VAL ] && [ "$(lmk_swap)" = $LMK_SWAP ]; }
 
 lmkfix_apply() {
-  lmk_on && { log "lmkfix: on (lmkd counts zram at ${LMK_VAL}x)"; return 0; }
+  lmk_on && { log "lmkfix: on (lmkd counts zram at ${LMK_VAL}x, swappiness $LMK_SWAP)"; return 0; }
   RP=/data/adb/ksu/bin/resetprop
   [ -x $RP ] || { log "lmkfix: KernelSU resetprop not found; skipped"; return 1; }
   mkdir -p $V/undo
   [ -f $LMK_UNDO ] || { v=$(getprop $LMK_RO); echo "$v" > $LMK_UNDO; }
+  [ -f $LMK_SWAP_UNDO ] || { sv=$(lmk_swap); echo "${sv:-100}" > $LMK_SWAP_UNDO; }
   $RP $LMK_RO $LMK_VAL
   setprop lmkd.reinit 1
-  lmk_on || { log "lmkfix: set $LMK_RO=$LMK_VAL, but lmkd uses $(lmk_eff) ($LMK_DC=$(getprop $LMK_DC))"; return 1; }
-  log "lmkfix: on; lmkd counts zram at ${LMK_VAL}x"
+  setprop $LMK_SWAP_PROP $LMK_SWAP
+  [ "$(lmk_swap)" = $LMK_SWAP ] || echo $LMK_SWAP > /proc/sys/vm/swappiness 2>/dev/null
+  lmk_on || { log "lmkfix: set $LMK_RO=$LMK_VAL and swappiness=$LMK_SWAP, but live is $(lmk_eff)x / $(lmk_swap) ($LMK_DC=$(getprop $LMK_DC))"; return 1; }
+  log "lmkfix: on; lmkd counts zram at ${LMK_VAL}x, swappiness $LMK_SWAP"
 }
 
 lmk_off() {
-  [ -f $LMK_UNDO ] || return 1
-  v=$(cat $LMK_UNDO 2>/dev/null)
-  rm -f $LMK_UNDO
-  RP=/data/adb/ksu/bin/resetprop
-  case "$v" in ''|*[!0-9]*) $RP -d $LMK_RO >/dev/null 2>&1 ;; *) $RP $LMK_RO "$v" ;; esac
-  setprop lmkd.reinit 1
+  [ -f $LMK_UNDO ] || [ -f $LMK_SWAP_UNDO ] || return 1
+  if [ -f $LMK_UNDO ]; then
+    v=$(cat $LMK_UNDO 2>/dev/null)
+    rm -f $LMK_UNDO
+    RP=/data/adb/ksu/bin/resetprop
+    case "$v" in ''|*[!0-9]*) $RP -d $LMK_RO >/dev/null 2>&1 ;; *) $RP $LMK_RO "$v" ;; esac
+    setprop lmkd.reinit 1
+  fi
+  if [ -f $LMK_SWAP_UNDO ]; then
+    sv=$(cat $LMK_SWAP_UNDO 2>/dev/null)
+    rm -f $LMK_SWAP_UNDO
+    case "$sv" in ''|*[!0-9]*) sv=100 ;; esac
+    setprop $LMK_SWAP_PROP "$sv"
+    [ "$(lmk_swap)" = "$sv" ] || echo "$sv" > /proc/sys/vm/swappiness 2>/dev/null
+  fi
   return 0
 }
 
@@ -2642,7 +2658,7 @@ status)
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
   echo "btoffload: $(bt_on && echo "on ($(getprop $BT_PROP))" || echo "off ($(getprop $BT_PROP))")"
-  echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff))"
+  echo "lmkfix:   $(lmk_on && echo on || echo off) (ratio $(lmk_eff), swappiness $(lmk_swap))"
   echo "nosecure: $(nsec_on && echo on || echo off)"
   echo "netspeed: $(ns_on && echo on || echo off) ($NS_KEY=$(settings get system $NS_KEY 2>/dev/null))"
   echo "volmonfix: $(volmon_on && echo on || echo off) ($VM_KEY=$(settings get global $VM_KEY 2>/dev/null))"

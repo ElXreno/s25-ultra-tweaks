@@ -21,7 +21,7 @@ Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dt
 - `hideksu`: Patches `services.jar` (`zstd --patch-from` delta + ART `speed-profile` odex cache) to hide `me.weishu.kernelsu`, plus runs `hidemnt` to detach module mounts in user-installed apps' mount namespaces.
 - `chargewatts`: Displays real-time charging power in watts (microamp-corrected for S25U) and throttling reason on lock screen, charging notification, and Always On Display (built-in and Galaxy Store AOD), with automatic SystemUI crash-loop rollback.
 - `btoffload`: Enables Qualcomm ADSP hardware A2DP offload for LDAC (96 kHz/32-bit with hardware ABR) and AAC by setting `persist.bluetooth.samsung.a2dp_offload.cap=sbc-aac-aptx-ldac-ssc-hifi` and bind-mounting a minimal `Bluetooth.apk` patch (`zstd --patch-from`, automatic rollback on crash) that removes Samsung's Java-side LDAC/AAC offload blocks while preserving Multi Sound, Dual Audio, Spatial Audio, and SSC UHQ fallbacks.
-- `lmkfix`: Sets `ro.lmk.swap_compression_ratio=3` and reloads `lmkd` to prevent premature background app kills.
+- `lmkfix`: Sets `ro.lmk.swap_compression_ratio=3` (reloading `lmkd`) and `sys.sysctl.swappiness=60` (kernel MGLRU default instead of Samsung's `100`) to prevent premature background app kills and excessive zram churn.
 - `nosecure`: Enables WindowManager `mDisableSecureWindows` at runtime for screenshots/recording in `FLAG_SECURE` apps.
 - `netspeed`: Enables Samsung's status bar network speed indicator.
 - `volmonfix`: Sets `Settings.Global.volume_monitor=0` to prevent `audioserver` file-descriptor leaks.
