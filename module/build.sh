@@ -21,8 +21,12 @@ while [ $# -gt 0 ]; do
 done
 
 command -v zip >/dev/null || die "zip not found"
-VER=$(sed -n 's/^version=//p' "$M/module.prop" | head -n 1)
-[ -n "$VER" ] || die "no version= in module/module.prop"
+[ -f "$ROOT/version.txt" ] || die "version.txt is missing"
+RAW_VER=$(tr -d ' \t\r\n' < "$ROOT/version.txt")
+[[ "$RAW_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version.txt must be X.Y.Z (got '$RAW_VER')"
+IFS=. read -r v_maj v_min v_pat <<< "$RAW_VER"
+VER="v$RAW_VER"
+VCODE=$((10#$v_maj * 1000 + 10#$v_min * 100 + 10#$v_pat))
 [ -f "$M/webroot/index.html" ] || die "module/webroot/index.html is missing"
 
 if [ "$CHECK" = 1 ]; then
@@ -43,10 +47,15 @@ trap 'rm -rf "$W"' EXIT
 S=$W/stage
 mkdir -p "$S/files/payloads"
 
-for f in module.prop customize.sh service.sh action.sh uninstall.sh skip_mount; do
+for f in customize.sh service.sh action.sh uninstall.sh skip_mount; do
   [ -f "$M/$f" ] || die "module/$f missing"
   cp "$M/$f" "$S/"
 done
+[ -f "$M/module.prop" ] || die "module/module.prop missing"
+{
+  grep -v -E '^(version|versionCode)=' "$M/module.prop"
+  printf 'version=%s\nversionCode=%s\n' "$VER" "$VCODE"
+} > "$S/module.prop"
 cp -R "$M/webroot" "$S/webroot"
 cp "$ROOT/device/tweaks.sh" "$S/"
 

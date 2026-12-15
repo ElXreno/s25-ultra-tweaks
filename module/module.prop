@@ -1,6 +1,5 @@
 id=s25_ultra_tweaks
 name=S25 Ultra Tweaks
-version=v0.1.0
-versionCode=100
 author=ElXreno
 description=Root tweaks for Galaxy S25 Ultra (One UI 9 / Android 17): 5/6 GHz hotspot fix, charging watts, hideksu, system and carrier tweaks. Based on dtechterminal/s23-ultra-tweaks.
+updateJson=https://github.com/ElXreno/s25-ultra-tweaks/releases/latest/download/update.json

@@ -18,10 +18,11 @@
       };
 
       crossStatic = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
+      version = nixpkgs.lib.trim (builtins.readFile ./version.txt);
 
       hidemnt = crossStatic.stdenv.mkDerivation {
         pname = "hidemnt";
-        version = "0.1.0";
+        inherit version;
         src = ./src/hidemnt;
         buildPhase = ''
           $CC -O2 -static -s -Wall -Wextra -o hidemnt hidemnt.c
@@ -33,7 +34,7 @@
 
       omcdec = crossStatic.stdenv.mkDerivation {
         pname = "omcdec";
-        version = "0.1.0";
+        inherit version;
         src = ./src/omcdec;
         buildInputs = [ crossStatic.zlib ];
         buildPhase = ''
@@ -46,7 +47,7 @@
 
       efstool = crossStatic.stdenv.mkDerivation {
         pname = "efstool";
-        version = "0.1.0";
+        inherit version;
         src = ./src/efstool;
         buildPhase = ''
           $CC -O2 -static -s -Wall -Wextra -o efstool efstool.c
@@ -58,7 +59,7 @@
 
       rtsarpatch = crossStatic.stdenv.mkDerivation {
         pname = "rtsarpatch";
-        version = "0.1.0";
+        inherit version;
         src = ./src/rtsarpatch;
         buildInputs = [ crossStatic.zlib ];
         buildPhase = ''

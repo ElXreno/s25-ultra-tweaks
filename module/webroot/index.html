@@ -2293,7 +2293,7 @@ function installMock() {
     if (has("hotspot6g")) add(0.3, "hotspot6g: vendor.wifiap.6gbandcountry=1");
     if (has("callrec")) add(0.4, "callrec: call recording on in EUX's carrier config");
     if (has("nronly")) add(0.3, "nronly: LTE only and 5G only modes enabled");
-    if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s25tweaks/dual5g/stock and /sdcard/Download/s25tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns updated with 257-*"); }
+    if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s25tweaks/dual5g/stock and /sdcard/Download/s25tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns updated with 262-*"); }
     if (has("modemboost")) { add(0.5, "modemboost: stock modem EFS files backed up to /data/adb/s25tweaks/modemboost/stock and /sdcard/Download/s25tweaks-modem-backup/modemboost"); add(0.4, "modemboost: applied (4 prune removed, 4 mdb cleared, 6 items unlocked, 4 PLMN lists updated)"); }
     if (has("nocpthrot")) add(0.3, "nocpthrot: SDHMS modem throttling disabled (CP TM Off, dev.sdhms.mstc_disable=1)");
     if (has("txboost")) { add(0.4, "txboost: stock rtsar_config backed up to /data/adb/s25tweaks/txboost/stock and /sdcard/Download/s25tweaks-modem-backup/txboost"); add(0.3, "txboost: applied (patched 100 DSI0 entries across 22 LTE/NR bands to 23.0 dBm)"); }
@@ -2342,7 +2342,7 @@ function installMock() {
   function probeJson() {
     const tw = (id, why) => ({ id, available: !why, why: why || "", active: !!st.active[id] });
     return JSON.stringify({ version: "v0.1.0", module: true,
-      phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "25701" },
+      phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "26201" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
       h5: { cc: "SG", freq: st.h5freq || "5180-5240", hostapd: true },
       tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("txboost"), tw("hideksu"), tw("chargewatts"), tw("btoffload"), tw("noleaudio"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });

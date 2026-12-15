@@ -1,0 +1,88 @@
+name: release-please
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  release-create:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
+
+  build:
+    needs: release-create
+    if: needs.release-create.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ needs.release-create.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-create.outputs.tag_name }}
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Fetch and verify payloads
+        run: |
+          mkdir -p work/payloads
+          gh release download payloads --pattern payloads.tar --dir work --clobber
+          tar -xf work/payloads.tar -C work/payloads
+          (cd work/payloads && sha256sum -c "$GITHUB_WORKSPACE/payloads.sha256")
+
+      - name: Build module zip
+        run: |
+          tools_dir=$(nix build --no-link --print-out-paths .#native-tools^out)
+          module/build.sh --tools-dir "$tools_dir/bin" --payloads work/payloads
+
+      - name: Generate checksums and update.json
+        shell: bash
+        run: |
+          IFS=. read -r major minor patch <<< "${TAG#v}"
+          vcode=$((10#$major * 1000 + 10#$minor * 100 + 10#$patch))
+          zip_name="s25-ultra-tweaks-${TAG}.zip"
+          (cd out && sha256sum "$zip_name" > SHA256SUMS)
+          jq -n \
+            --arg version "$TAG" \
+            --argjson versionCode "$vcode" \
+            --arg zipUrl "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${zip_name}" \
+            --arg changelog "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/CHANGELOG.md" \
+            '{version: $version, versionCode: $versionCode, zipUrl: $zipUrl, changelog: $changelog}' > out/update.json
+
+      - name: Upload assets and publish release
+        run: |
+          gh release upload "$TAG" "out/s25-ultra-tweaks-${TAG}.zip" out/SHA256SUMS out/update.json --clobber
+          gh release edit "$TAG" --draft=false
+
+  release-pr:
+    needs: build
+    if: always() && needs.build.result != 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-release: true

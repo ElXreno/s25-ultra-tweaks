@@ -5,6 +5,25 @@ Offline all-in-one bundle: static `aarch64` native helpers (`hidemnt`, `omcdec`,
 
 Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dtechterminal/s23-ultra-tweaks) (GPL-2.0).
 
+## Install
+
+Download `s25-ultra-tweaks-vX.Y.Z.zip` from [Releases](https://github.com/ElXreno/s25-ultra-tweaks/releases/latest), install it in KernelSU Manager, open the module WebUI, pick the desired tweaks, and tap **Apply**. KernelSU tracks updates via `updateJson` in the release assets.
+
+## Bundled binary payloads
+
+The release archive includes prebuilt `zstd --patch-from` deltas for `hideksu`, `chargewatts`, `hostapd`, and `btoffload` on:
+
+- `S938BXXUCDZIF` (built-in AOD `8.9.65.90`)
+- `S938BXXUDDZJB` (built-in AOD `8.9.65.90`; `hostapd` matches `S938BXXUCDZIF`)
+- Galaxy Store AOD `8.9.67.3`
+
+All other tweaks work without firmware-specific binary payloads.
+
+## Warning
+
+- `dual5g`, `modemboost`, and `txboost` modify modem EFS directly. Original files are backed up automatically to `/data/adb/s25tweaks/` and `/sdcard/Download/s25tweaks-modem-backup/`. If needed, restore from the WebUI (or `tweaks.sh *-restore`), or reset modem config via `*#27663368378# > ETC > MCFG > MCFG HW & SW RELOAD`.
+- `txboost` raises non-head (`DSI0`) Smart Transmit uplink `Plimit` to `23.0 dBm`, and `nocpthrot` disables SDHMS modem thermal/idle throttling. Both increase radio power, heat, and battery use; use at your own risk and in compliance with local regulations.
+
 ## Features (19 tweaks)
 
 ### Connectivity & Carrier
@@ -46,11 +65,38 @@ Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dt
    nix develop -c tools/btoffload/build.sh /path/to/Bluetooth.apk out/payloads/btoffload S938BXXUCDZIF
    nix develop -c python3 tools/hostapdpatch.py /path/to/hostapd S938BXXUCDZIF out/payloads/hostapd
    ```
-3. Build the KernelSU module zip:
+3. Build the KernelSU module zip (version and `versionCode` are generated from `version.txt`):
    ```sh
-   nix develop -c module/build.sh
+   module/build.sh
    ```
-   Output: `out/s25-ultra-tweaks-v0.1.0.zip`.
+   Output: `out/s25-ultra-tweaks-vX.Y.Z.zip`.
+
+### Downloading stock firmware (`tools/fusdl.go`)
+
+`tools/fusdl.go` is a standalone zero-dependency Go CLI for Samsung FUS Smart 2.0 (no IMEI required) that lists ZIP entries and stream-extracts members such as `super.img.lz4` directly from `AP_*.tar.md5` using parallel HTTP Range requests:
+
+```sh
+go run tools/fusdl.go -model SM-S938B -region EUX \
+  -version S938BXXUDDZJB/S938BOXMDDZJB/S938BXXUDDZJB/S938BXXUDDZJB -list
+
+go run tools/fusdl.go -model SM-S938B -region EUX \
+  -version S938BXXUDDZJB/S938BOXMDDZJB/S938BXXUDDZJB/S938BXXUDDZJB \
+  -zip-member AP_ -tar-member super.img.lz4 -workers 16 -chunk-mb 8 -out super.img.lz4
+```
+
+### Releases and binary payload storage
+
+`release-please` bumps `version.txt` and `CHANGELOG.md` from Conventional Commits, creates a draft release, builds `native-tools` with Nix, fetches and verifies `payloads.tar` against `payloads.sha256` from the rolling `payloads` prerelease, uploads the module zip, `SHA256SUMS`, and `update.json`, and publishes the release.
+
+After adding new `.zstp`/`.row` payloads to `out/payloads/`:
+
+```sh
+(cd out/payloads && find . -type f \( -name '*.zstp' -o -name '*.row' \) | sed 's|^\./||' | LC_ALL=C sort | xargs sha256sum) > payloads.sha256
+(cd out/payloads && find . -type f \( -name '*.zstp' -o -name '*.row' \) | sed 's|^\./||' | LC_ALL=C sort | tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner -cf ../payloads.tar -T -)
+gh release upload payloads out/payloads.tar --clobber
+```
+
+Commit the updated `payloads.sha256` to `main` (e.g. `feat(payloads): add S938BXXU...`).
 
 ## License
 

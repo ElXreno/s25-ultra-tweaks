@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import ast
+import json
 import os
 import re
 import shutil
@@ -137,16 +138,33 @@ def check_tweak_parity():
 
 
 def check_version():
+    assert exists("version.txt"), "version.txt is missing"
+    raw = read("version.txt").strip()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", raw), f"version.txt={raw!r} is not X.Y.Z"
+    if exists(".release-please-manifest.json"):
+        manifest = json.loads(read(".release-please-manifest.json"))
+        assert manifest.get(".") == raw, f".release-please-manifest.json={manifest.get('.')!r} != version.txt={raw!r}"
     prop = dict(l.split("=", 1) for l in read("module/module.prop").splitlines() if "=" in l)
-    v = prop.get("version", "")
-    assert re.fullmatch(r"v\d+\.\d+\.\d+", v), f"module.prop version={v!r} is not vX.Y.Z"
-    code = prop.get("versionCode", "")
-    assert code.isdigit(), f"module.prop versionCode={code!r} is not numeric"
-    assert int(code) == version_code(v), f"versionCode {code} != {version_code(v)} for {v}"
-    print(f"OK: module/module.prop version {v} (versionCode {code})")
+    for k in ("id", "name", "author", "description"):
+        assert prop.get(k), f"module/module.prop missing {k}="
+    assert "version" not in prop and "versionCode" not in prop, "module/module.prop must not set version/versionCode (generated from version.txt)"
+    v = f"v{raw}"
+    print(f"OK: version {v} (versionCode {version_code(v)})")
 
 
 def check_payloads():
+    if exists("payloads.sha256"):
+        entries = 0
+        for line in read("payloads.sha256").splitlines():
+            if not line.strip():
+                continue
+            parts = line.split()
+            assert len(parts) == 2, f"bad payloads.sha256 line: {line!r}"
+            assert re.fullmatch(r"[0-9a-f]{64}", parts[0]), f"bad sha256 in payloads.sha256: {parts[0]!r}"
+            assert parts[1].endswith((".zstp", ".row")), f"unexpected payload path: {parts[1]!r}"
+            entries += 1
+        assert entries > 0, "payloads.sha256 is empty"
+        print(f"OK: {entries} checksum entries validated in payloads.sha256")
     pdir = os.path.join(ROOT, "out", "payloads")
     if not os.path.isdir(pdir):
         print("OK: no out/payloads directory to validate")
