@@ -1,6 +1,13 @@
 {
   description = "Samsung Galaxy S25 Ultra tweaks";
 
+  nixConfig = {
+    extra-substituters = [ "https://elxreno.cachix.org" ];
+    extra-trusted-public-keys = [
+      "elxreno.cachix.org-1:ozSPSY5S3/TpbcXi+/DdtSj1JlK3CPz3G+F92yRBXDQ="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
@@ -9,6 +16,7 @@
     { nixpkgs, ... }:
     let
       system = "x86_64-linux";
+      inherit (nixpkgs) lib;
       pkgs = import nixpkgs {
         inherit system;
         config = {
@@ -18,7 +26,7 @@
       };
 
       crossStatic = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
-      version = nixpkgs.lib.trim (builtins.readFile ./version.txt);
+      version = lib.trim (builtins.readFile ./version.txt);
 
       hidemnt = crossStatic.stdenv.mkDerivation {
         pname = "hidemnt";
@@ -99,6 +107,25 @@
         install -Dm755 ${zstd}/bin/zstd $out/bin/zstd
       '';
 
+      fusdl = pkgs.stdenv.mkDerivation {
+        pname = "fusdl";
+        inherit version;
+        src = lib.fileset.toSource {
+          root = ./tools;
+          fileset = ./tools/fusdl.go;
+        };
+        nativeBuildInputs = [ pkgs.go ];
+        buildPhase = ''
+          export CGO_ENABLED=0
+          export GOCACHE="$TMPDIR/go-cache"
+          export GOPATH="$TMPDIR/go-path"
+          go build -trimpath -ldflags="-s -w" -o fusdl ./fusdl.go
+        '';
+        installPhase = ''
+          install -Dm755 fusdl $out/bin/fusdl
+        '';
+      };
+
       buildToolsVersion = "36.0.0";
       platformVersion = "36";
       androidComposition = pkgs.androidenv.composeAndroidPackages {
@@ -108,9 +135,63 @@
         includeCmake = false;
       };
       androidSdk = "${androidComposition.androidsdk}/libexec/android-sdk";
+
+      payloadPkgs = import ./nix/payloads.nix {
+        inherit
+          pkgs
+          lib
+          fusdl
+          androidSdk
+          platformVersion
+          buildToolsVersion
+          ;
+      };
+
+      moduleSrc = lib.fileset.toSource {
+        root = ./.;
+        fileset = lib.fileset.unions [
+          ./version.txt
+          ./module
+          ./device/tweaks.sh
+        ];
+      };
+
+      module =
+        pkgs.runCommand "s25-ultra-tweaks-v${version}"
+          {
+            nativeBuildInputs = [
+              pkgs.bash
+              pkgs.coreutils
+              pkgs.findutils
+              pkgs.gnused
+              pkgs.gnugrep
+              pkgs.zip
+            ];
+          }
+          ''
+            mkdir -p "$out"
+            bash ${moduleSrc}/module/build.sh \
+              --no-check \
+              --tools-dir ${native-tools}/bin \
+              --payloads ${payloadPkgs.payloads} \
+              --out "$out"
+            (cd "$out" && sha256sum "s25-ultra-tweaks-v${version}.zip" > SHA256SUMS)
+          '';
+
+      repoCheckSrc = lib.fileset.toSource {
+        root = ./.;
+        fileset = lib.fileset.unions [
+          ./.gitattributes
+          ./.release-please-manifest.json
+          ./version.txt
+          ./module
+          ./device
+          ./tools
+        ];
+      };
     in
     {
-      packages.${system} = {
+      packages.${system} = payloadPkgs // {
         inherit
           hidemnt
           omcdec
@@ -119,8 +200,26 @@
           sqlite3
           zstd
           native-tools
+          fusdl
+          module
           ;
-        default = native-tools;
+        default = module;
+      };
+
+      checks.${system} = {
+        inherit module;
+        repo-check =
+          pkgs.runCommand "s25-ultra-tweaks-check"
+            {
+              nativeBuildInputs = [
+                pkgs.bash
+                pkgs.python3
+              ];
+            }
+            ''
+              python3 -I ${repoCheckSrc}/tools/check.py
+              touch "$out"
+            '';
       };
 
       devShells.${system}.default = pkgs.mkShell {
@@ -131,8 +230,13 @@
           pkgs.zip
           pkgs.unzip
           pkgs.zstd
+          pkgs.lz4
+          pkgs.erofs-utils
+          pkgs.e2fsprogs
           pkgs.android-tools
           pkgs.jadx
+          pkgs.go
+          fusdl
         ];
         ANDROID_HOME = androidSdk;
         ANDROID_SDK_ROOT = androidSdk;

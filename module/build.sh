@@ -9,12 +9,14 @@ sha() { sha256sum "$1" | cut -d' ' -f1; }
 CHECK=1
 TOOLS_DIR=""
 PAYLOAD_DIR=$ROOT/out/payloads
+OUT_DIR=$ROOT/out
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-check) CHECK=0 ;;
     --tools-dir) shift; TOOLS_DIR=${1:-} ;;
     --payloads) shift; PAYLOAD_DIR=${1:-} ;;
-    -h|--help) echo "usage: module/build.sh [--no-check] [--tools-dir <bin dir>] [--payloads <dir>]"; exit 0 ;;
+    --out) shift; OUT_DIR=${1:-} ;;
+    -h|--help) echo "usage: module/build.sh [--no-check] [--tools-dir <bin dir>] [--payloads <dir>] [--out <dir>]"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
@@ -75,7 +77,7 @@ if [ -d "$PAYLOAD_DIR" ]; then
         [ -n "${kind:-}" ] || continue
         src="$PAYLOAD_DIR/$kind_dir/$fname"
         [ -f "$src" ] || die "manifest row $row references missing file: $src"
-        cp "$src" "$S/files/payloads/$kind_dir/$fname"
+        cp -L "$src" "$S/files/payloads/$kind_dir/$fname"
         echo "$kind $sm $pm $fname $label" >> "$MF"
       done < "$row"
     done
@@ -89,8 +91,8 @@ find "$S" -type f -exec chmod 644 {} +
 for f in customize.sh service.sh action.sh uninstall.sh tweaks.sh; do chmod 755 "$S/$f"; done
 for b in hidemnt omcdec efstool rtsarpatch sqlite3 zstd; do chmod 755 "$S/files/$b"; done
 
-mkdir -p "$ROOT/out"
-Z=$ROOT/out/s25-ultra-tweaks-$VER.zip
+mkdir -p "$OUT_DIR"
+Z=$OUT_DIR/s25-ultra-tweaks-$VER.zip
 rm -f "$Z"
 
 (

@@ -153,18 +153,6 @@ def check_version():
 
 
 def check_payloads():
-    if exists("payloads.sha256"):
-        entries = 0
-        for line in read("payloads.sha256").splitlines():
-            if not line.strip():
-                continue
-            parts = line.split()
-            assert len(parts) == 2, f"bad payloads.sha256 line: {line!r}"
-            assert re.fullmatch(r"[0-9a-f]{64}", parts[0]), f"bad sha256 in payloads.sha256: {parts[0]!r}"
-            assert parts[1].endswith((".zstp", ".row")), f"unexpected payload path: {parts[1]!r}"
-            entries += 1
-        assert entries > 0, "payloads.sha256 is empty"
-        print(f"OK: {entries} checksum entries validated in payloads.sha256")
     pdir = os.path.join(ROOT, "out", "payloads")
     if not os.path.isdir(pdir):
         print("OK: no out/payloads directory to validate")

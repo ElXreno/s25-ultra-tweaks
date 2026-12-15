@@ -45,25 +45,31 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
-      - name: Fetch and verify payloads
-        run: |
-          mkdir -p work/payloads
-          gh release download payloads --pattern payloads.tar --dir work --clobber
-          tar -xf work/payloads.tar -C work/payloads
-          (cd work/payloads && sha256sum -c "$GITHUB_WORKSPACE/payloads.sha256")
+      - name: Configure Cachix
+        uses: cachix/cachix-action@v17
+        with:
+          name: elxreno
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          skipPush: true
 
-      - name: Build module zip
+      - name: Build module
         run: |
-          tools_dir=$(nix build --no-link --print-out-paths .#native-tools^out)
-          module/build.sh --tools-dir "$tools_dir/bin" --payloads work/payloads
+          nix build .#native-tools -o result-tools
+          nix build .#module -o result-module
 
-      - name: Generate checksums and update.json
+      - name: Push native tools
+        if: env.HAS_TOKEN == '1'
+        env:
+          HAS_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN != '' && '1' || '0' }}
+        run: cachix push elxreno ./result-tools
+
+      - name: Generate update.json
         shell: bash
         run: |
           IFS=. read -r major minor patch <<< "${TAG#v}"
           vcode=$((10#$major * 1000 + 10#$minor * 100 + 10#$patch))
           zip_name="s25-ultra-tweaks-${TAG}.zip"
-          (cd out && sha256sum "$zip_name" > SHA256SUMS)
+          mkdir -p out
           jq -n \
             --arg version "$TAG" \
             --argjson versionCode "$vcode" \
@@ -73,7 +79,11 @@ jobs:
 
       - name: Upload assets and publish release
         run: |
-          gh release upload "$TAG" "out/s25-ultra-tweaks-${TAG}.zip" out/SHA256SUMS out/update.json --clobber
+          gh release upload "$TAG" \
+            "result-module/s25-ultra-tweaks-${TAG}.zip" \
+            result-module/SHA256SUMS \
+            out/update.json \
+            --clobber
           gh release edit "$TAG" --draft=false
 
   release-pr:
