@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost roccet hideksu chargewatts btoffload noleaudio lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost lteprio roccet hideksu chargewatts btoffload noleaudio lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -78,6 +78,14 @@ TB=$V/txboost
 TB_SD=$D5G_SD/txboost
 TB_F=/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config
 TB_FB=/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config_backup
+LP=$V/lteprio
+LP_SD=$D5G_SD/lteprio
+LP_BANDS_FILE=$V/lteprio-bands
+LP_THRESH_FILE=$V/lteprio-thresh
+LP_BPL=/nv/item_files/modem/lte/rrc/efs/band_priority_list_v2
+LP_BPL_SUB1=/nv/item_files/modem/lte/rrc/efs/band_priority_list_v2_Subscription01
+LP_LFS=/nv/item_files/modem/lte/rrc/efs/lfs_sort_per_band_prio
+LP_LFS_SUB1=/nv/item_files/modem/lte/rrc/efs/lfs_sort_per_band_prio_Subscription01
 MODEM_DIRTY=0
 SDHMS_DIR=/data/data/com.sec.android.sdhms
 SDHMS_CP=$SDHMS_DIR/sdhms_cp_low_mode_disable
@@ -118,7 +126,7 @@ WR_MARK=$V/gms-wearretry.ok
 MD5_CACHE=/dev/s25tweaks_md5
 MD5_KEEP=$V/md5.keep
 QK=/dev/s25tweaks_quick
-QGATED="dual5g modemboost txboost"
+QGATED="dual5g modemboost txboost lteprio"
 BATT_EFS="HwParamBattQR batt_beginning_date asoc batt_discharge_level"
 CCF_NR=ccf_nr.json
 
@@ -2302,6 +2310,237 @@ txboost_restore() {
   MODEM_DIRTY=1
 }
 
+lp_bands() {
+  if [ -f $LP_BANDS_FILE ]; then
+    lpb_v=$(tr ',\t\r\n' '    ' < $LP_BANDS_FILE | tr -s ' ' | sed 's/^ //; s/ $//')
+    [ -n "$lpb_v" ] && { echo "$lpb_v"; return; }
+  fi
+  echo "7 3 8 20"
+}
+
+lp_thresh() {
+  if [ -f $LP_THRESH_FILE ]; then
+    lpt_v=$(tr -cd '0-9' < $LP_THRESH_FILE)
+    case "$lpt_v" in
+      ''|*[!0-9]*) ;;
+      *) [ "$lpt_v" -ge 80 ] && [ "$lpt_v" -le 140 ] && { echo "$lpt_v"; return; } ;;
+    esac
+  fi
+  echo 125
+}
+
+lp_item_list() {
+  cat <<EOF
+bpl bpl $LP_BPL
+bpl_sub1 bpl $LP_BPL_SUB1
+lfs lfs $LP_LFS
+lfs_sub1 lfs $LP_LFS_SUB1
+EOF
+}
+
+lp_make_bpl() {
+  : > "$2" || return 1
+  for lpb_b in $1; do
+    lpb_lo=$((lpb_b & 255))
+    lpb_hi=$((lpb_b >> 8))
+    printf "\\$(printf '%03o' $lpb_lo)\\$(printf '%03o' $lpb_hi)" >> "$2" || return 1
+  done
+}
+
+lp_make_lfs() {
+  lpt_lo=$(($1 & 255))
+  lpt_hi=$(($1 >> 8))
+  printf "\\001\\000\\$(printf '%03o' $lpt_lo)\\$(printf '%03o' $lpt_hi)" > "$2" || return 1
+}
+
+lp_write_readme() {
+  mkdir -p $LP_SD
+  cat > $LP_SD/README.txt <<EOF
+Original modem EFS files before s25-ultra-tweaks "lteprio" set LTE scan band priority and LFS reorder threshold
+(model $(getprop ro.product.model), firmware $(getprop ro.build.PDA), saved $(date '+%Y-%m-%d %H:%M')).
+Restore: unpick lteprio and apply, or run as root: sh <module dir>/tweaks.sh lteprio-restore
+Without module: dial *#27663368378# > ETC > MCFG > MCFG HW & SW RELOAD.
+EOF
+}
+
+lp_same() {
+  [ -f $LP/applied ] && [ "$(cat $LP/sig 2>/dev/null)" = "$(getprop ro.build.PDA) $(lp_bands) | $(lp_thresh)" ]
+}
+
+lteprio_apply() {
+  lp_w=$R/lp
+  rm -rf $lp_w
+  mkdir -p $lp_w $LP/stock
+  lp_pda=$(getprop ro.build.PDA)
+  lp_old_pda=$(cat $LP/pda 2>/dev/null)
+  lp_b=$(lp_bands)
+  lp_t=$(lp_thresh)
+  lp_make_bpl "$lp_b" $lp_w/want.bpl || { log "lteprio: failed to encode band list '$lp_b'"; return 1; }
+  lp_make_lfs "$lp_t" $lp_w/want.lfs || { log "lteprio: failed to encode threshold -$lp_t dBm"; return 1; }
+
+  {
+    lp_item_list | while read -r k kind p; do echo "get $p $lp_w/live.$k"; done
+  } | $EFST batch > $lp_w/read.out 2>>$L || { log "lteprio: can't read modem EFS"; return 1; }
+
+  if [ -n "$lp_old_pda" ] && [ "$lp_old_pda" != "$lp_pda" ] && [ -n "$(ls -A $LP/stock 2>/dev/null)" ]; then
+    lp_has_regen=0
+    if [ -f $lp_w/live.bpl ] && ! cmp -s $lp_w/live.bpl $lp_w/want.bpl; then lp_has_regen=1; fi
+    if [ $lp_has_regen = 1 ] && [ ! -d "$LP/stock-$lp_old_pda" ]; then
+      mv $LP/stock "$LP/stock-$lp_old_pda" && mkdir -p $LP/stock
+      log "lteprio: firmware changed ($lp_old_pda -> $lp_pda); archived prior stock backup"
+    fi
+  fi
+
+  lp_chg=0
+  lp_bak_new=0
+  : > $lp_w/write.cmd
+  : > $lp_w/verify.cmd
+  : > $lp_w/rollback.cmd
+  : > $lp_w/changed.items
+
+  while read -r k kind p; do
+    [ -n "$k" ] || continue
+    lp_want="$lp_w/want.$kind"
+    if [ -f "$lp_w/live.$k" ] && cmp -s "$lp_w/live.$k" "$lp_want"; then continue; fi
+    if [ ! -f "$LP/stock/$k" ] && [ ! -f "$LP/stock/$k.absent" ]; then
+      mkdir -p $LP_SD
+      if [ -f "$lp_w/live.$k" ]; then
+        cp "$lp_w/live.$k" "$LP/stock/$k" || { log "lteprio: backup failed for $k; aborting"; return 1; }
+        cp "$LP/stock/$k" "$LP_SD/$k" 2>/dev/null
+      else
+        : > "$LP/stock/$k.absent" || { log "lteprio: backup marker failed for $k; aborting"; return 1; }
+        : > "$LP_SD/$k.absent" 2>/dev/null
+      fi
+      lp_bak_new=1
+    fi
+    echo "put-item $lp_want $p" >> $lp_w/write.cmd
+    echo "get $p $lp_w/chk.$k" >> $lp_w/verify.cmd
+    if [ -f "$lp_w/live.$k" ]; then
+      echo "put-item $lp_w/live.$k $p" >> $lp_w/rollback.cmd
+    else
+      echo "rm $p" >> $lp_w/rollback.cmd
+    fi
+    echo "$k $kind $p" >> $lp_w/changed.items
+    lp_chg=$((lp_chg + 1))
+  done <<EOF
+$(lp_item_list)
+EOF
+
+  if [ $lp_bak_new = 1 ]; then
+    lp_write_readme
+    log "lteprio: stock modem EFS files backed up to $LP/stock and $LP_SD"
+  fi
+
+  if [ $lp_chg = 0 ]; then
+    echo "$lp_pda" > $LP/pda
+    echo "$lp_pda $lp_b | $lp_t" > $LP/sig
+    echo "bands [$lp_b], thresh -${lp_t} dBm" > $LP/applied
+    log "lteprio: on; bands [$lp_b], thresh -${lp_t} dBm (already applied)"
+    return 0
+  fi
+
+  echo "sync" >> $lp_w/write.cmd
+  lp_ok=1
+  $EFST batch < $lp_w/write.cmd > $lp_w/write.out 2>>$L || lp_ok=0
+  if [ $lp_ok = 1 ]; then
+    $EFST batch < $lp_w/verify.cmd > $lp_w/verify.out 2>>$L || lp_ok=0
+  fi
+  if [ $lp_ok = 1 ]; then
+    while read -r k kind p; do
+      [ -n "$k" ] || continue
+      [ -f "$lp_w/chk.$k" ] && cmp -s "$lp_w/want.$kind" "$lp_w/chk.$k" || { log "lteprio: verify mismatch on $k"; lp_ok=0; }
+    done < $lp_w/changed.items
+  fi
+  if [ $lp_ok != 1 ]; then
+    log "lteprio: write verification failed; rolling back"
+    echo "sync" >> $lp_w/rollback.cmd
+    if $EFST batch < $lp_w/rollback.cmd >/dev/null 2>>$L; then
+      log "lteprio: previous modem EFS files restored"
+    else
+      log "lteprio: COULD NOT RESTORE modem EFS files; backup in $LP/stock and $LP_SD"
+    fi
+    return 1
+  fi
+
+  echo "$lp_pda" > $LP/pda
+  echo "$lp_pda $lp_b | $lp_t" > $LP/sig
+  echo "bands [$lp_b], thresh -${lp_t} dBm" > $LP/applied
+  log "lteprio: applied (bands [$lp_b], LFS reorder threshold -${lp_t} dBm, $lp_chg EFS item(s))"
+  MODEM_DIRTY=1
+}
+
+lteprio_restore() {
+  lp_w=$R/lp_rst
+  rm -rf $lp_w
+  mkdir -p $lp_w
+  if [ -d $LP/stock ] && [ -n "$(ls -A $LP/stock 2>/dev/null)" ]; then lp_src=$LP/stock
+  elif [ -d $LP_SD ] && [ -n "$(ls -A $LP_SD 2>/dev/null)" ]; then lp_src=$LP_SD
+  else
+    log "lteprio: no backup to restore"
+    rm -f $LP/applied $LP/sig
+    return 0
+  fi
+
+  {
+    lp_item_list | while read -r k kind p; do echo "get $p $lp_w/live.$k"; done
+  } | $EFST batch > $lp_w/read.out 2>>$L || { log "lteprio: can't read modem EFS"; return 1; }
+
+  lp_chg=0
+  lp_rms=0
+  : > $lp_w/write.cmd
+  : > $lp_w/verify_rm.cmd
+  : > $lp_w/verify_put.cmd
+  : > $lp_w/restored.list
+
+  while read -r k kind p; do
+    [ -n "$k" ] || continue
+    if [ -f "$lp_src/$k" ]; then
+      [ -f "$lp_w/live.$k" ] && cmp -s "$lp_src/$k" "$lp_w/live.$k" && continue
+      echo "put-item $lp_src/$k $p" >> $lp_w/write.cmd
+      echo "get $p $lp_w/chk.$k" >> $lp_w/verify_put.cmd
+      echo "$k $p" >> $lp_w/restored.list
+      lp_chg=$((lp_chg + 1))
+    elif [ -f "$lp_src/$k.absent" ]; then
+      [ -f "$lp_w/live.$k" ] || continue
+      echo "rm $p" >> $lp_w/write.cmd
+      echo "stat $p" >> $lp_w/verify_rm.cmd
+      lp_rms=$((lp_rms + 1))
+      lp_chg=$((lp_chg + 1))
+    fi
+  done <<EOF
+$(lp_item_list)
+EOF
+
+  if [ $lp_chg = 0 ]; then
+    log "lteprio: modem EFS files are already stock"
+    rm -f $LP/applied $LP/sig
+    return 0
+  fi
+
+  echo "sync" >> $lp_w/write.cmd
+  if ! $EFST batch < $lp_w/write.cmd > $lp_w/write.out 2>>$L; then
+    log "lteprio: restore failed; backups stay in $lp_src"
+    return 1
+  fi
+  lp_ok=1
+  if [ -s $lp_w/verify_put.cmd ]; then
+    $EFST batch < $lp_w/verify_put.cmd > $lp_w/verify_put.out 2>>$L || lp_ok=0
+    while read -r k p; do
+      [ -n "$k" ] || continue
+      [ -f "$lp_w/chk.$k" ] && cmp -s "$lp_src/$k" "$lp_w/chk.$k" || { log "lteprio: restore verify mismatch on $k"; lp_ok=0; }
+    done < $lp_w/restored.list
+  fi
+  if [ $lp_rms -gt 0 ]; then
+    $EFST batch < $lp_w/verify_rm.cmd > $lp_w/verify_rm.out 2>>$L || lp_ok=0
+    lp_rchk=$(grep -c '^ENOENT$' $lp_w/verify_rm.out 2>/dev/null)
+    [ "$lp_rchk" = "$lp_rms" ] || { log "lteprio: restore verify failed (item still present)"; lp_ok=0; }
+  fi
+  [ $lp_ok = 1 ] || return 1
+  rm -f $LP/applied $LP/sig
+  log "lteprio: stock LTE band priority restored ($lp_chg item(s))"
+  MODEM_DIRTY=1
+}
+
 modem_job() {
   MODEM_DIRTY=0
   if has dual5g; then
@@ -2341,6 +2580,20 @@ modem_job() {
     tb_w0=150
     while [ -e $R/d5g_pre.run ] && [ $tb_w0 -gt 0 ]; do tb_w0=$((tb_w0 - 1)); sleep 0.1; done
     txboost_restore && log "txboost: not picked; stock rtsar_config restored"
+  fi
+  if has lteprio; then
+    if quick lteprio && lp_same; then
+      log "lteprio: on (quick apply: settings unchanged)"
+      qk_ok lteprio
+    else
+      lp_w0=150
+      while [ -e $R/d5g_pre.run ] && [ $lp_w0 -gt 0 ]; do lp_w0=$((lp_w0 - 1)); sleep 0.1; done
+      lteprio_apply && qk_ok lteprio
+    fi
+  elif [ -f $LP/applied ]; then
+    lp_w0=150
+    while [ -e $R/d5g_pre.run ] && [ $lp_w0 -gt 0 ]; do lp_w0=$((lp_w0 - 1)); sleep 0.1; done
+    lteprio_restore && log "lteprio: not picked; stock LTE band priority restored"
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
 }
@@ -2472,6 +2725,9 @@ why_not() {
       [ -x $EFST ] || { echo "files/efstool is missing"; return; }
       [ -x $RTSARP ] || { echo "files/rtsarpatch is missing"; return; }
       [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
+    lteprio)
+      [ -x $EFST ] || { echo "files/efstool is missing"; return; }
+      [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
     roccet)
       [ -x $ROCCETCTL ] || { echo "files/roccetctl is missing"; return; }
       [ -r /sys/kernel/btf/vmlinux ] || { echo "kernel BTF (/sys/kernel/btf/vmlinux) is unavailable"; return; }
@@ -2560,6 +2816,7 @@ is_on() {
     modemboost) [ -f $MB/applied ] ;;
     nocpthrot) nocpthrot_on ;;
     txboost) [ -f $TB/applied ] ;;
+    lteprio) [ -f $LP/applied ] ;;
     roccet) roccet_on ;;
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
@@ -2588,7 +2845,7 @@ dead_daemons() {
 }
 
 case "$1" in
-  probe|status|report|hotspot5g-set)
+  probe|status|report|hotspot5g-set|lteprio-set)
     if [ -z "${S25T_NS:-}" ]; then
       ns_me=$(readlink /proc/$$/ns/mnt 2>/dev/null)
       ns_init=$(readlink /proc/1/ns/mnt 2>/dev/null)
@@ -2668,7 +2925,7 @@ WN_EOF
   has callrec && callrec_apply && rst_was=1
 
   JOBS=""
-  { has dual5g || [ -f $D5G/applied ] || has modemboost || [ -f $MB/applied ] || has txboost || [ -f $TB/applied ]; } && job modem modem_job
+  { has dual5g || [ -f $D5G/applied ] || has modemboost || [ -f $MB/applied ] || has txboost || [ -f $TB/applied ] || has lteprio || [ -f $LP/applied ]; } && job modem modem_job
   job net net_job
   rm -f $R/cw.restart
   if has chargewatts || cw_ours $SYSUI; then job cw cw_job
@@ -2784,9 +3041,9 @@ probe)
   h5_hp=false
   set -- $(h5_row)
   [ -n "$1" ] && h5_hp=true
-  printf '"picked":"%s","autostart":%s,"applying":%s,"dead":[%s],"h5":{"cc":"%s","freq":"%s","hostapd":%s},"tweaks":[' "$(cat $V/choices 2>/dev/null)" \
+  printf '"picked":"%s","autostart":%s,"applying":%s,"dead":[%s],"h5":{"cc":"%s","freq":"%s","hostapd":%s},"lp":{"bands":"%s","thresh":%s},"tweaks":[' "$(cat $V/choices 2>/dev/null)" \
     "$( [ -f $V/autostart ] && echo true || echo false)" "$( lock_alive && echo true || echo false)" "$(dead_daemons)" \
-    "$(h5_cc)" "$(fl=$(h5_fl); echo "${fl:-stock}")" "$h5_hp"
+    "$(h5_cc)" "$(fl=$(h5_fl); echo "${fl:-stock}")" "$h5_hp" "$(lp_bands)" "$(lp_thresh)"
   pj_sep=""
   for pj_x in $TWEAK_IDS; do
     pj_w=$(why_not $pj_x)
@@ -2812,6 +3069,7 @@ status)
   echo "modemboost: $([ -f $MB/applied ] && echo "on ($(cat $MB/applied))" || echo off)$([ -d $MB/stock ] && [ -n "$(ls -A $MB/stock 2>/dev/null)" ] && echo "; stock backup in $MB/stock")"
   echo "nocpthrot: $(nocpthrot_on && echo "on (dev.sdhms.mstc_disable=1)" || echo off)"
   echo "txboost:  $([ -f $TB/applied ] && echo "on ($(cat $TB/applied))" || echo off)$([ -f $TB/stock/rtsar_config ] && echo "; stock backup in $TB/stock")"
+  echo "lteprio:  $([ -f $LP/applied ] && echo "on ($(cat $LP/applied))" || echo "off (target [$(lp_bands)], -$(lp_thresh) dBm)")$([ -d $LP/stock ] && [ -n "$(ls -A $LP/stock 2>/dev/null)" ] && echo "; stock backup in $LP/stock")"
   echo "roccet:   $(roccet_on && echo "on ($(roccet_cc), qdisc $(roccet_qdisc))" || echo "off ($(roccet_cc), qdisc $(roccet_qdisc))")"
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
@@ -2850,6 +3108,11 @@ cleanup)
     mkdir -p $R; [ -f $L ] || : > $L
     if txboost_restore; then say "txboost: stock rtsar_config restored"
     else say "txboost: COULD NOT restore rtsar_config; backup in $TB_SD"; cp -r $TB $TB_SD/state 2>/dev/null; fi
+  fi
+  if [ -f $LP/applied ] || [ -d $LP/stock ]; then
+    mkdir -p $R; [ -f $L ] || : > $L
+    if lteprio_restore; then say "lteprio: stock LTE band priority restored"
+    else say "lteprio: COULD NOT restore LTE band priority; backup in $LP_SD"; cp -r $LP $LP_SD/state 2>/dev/null; fi
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
   nocpthrot_off && say "nocpthrot: SDHMS modem throttling restored"
@@ -2955,6 +3218,60 @@ txboost-restore)
   cat $L
   cat $L >> $V/tweaks.log
   exit $rc
+  ;;
+
+lteprio-restore)
+  [ "$(id -u)" = 0 ] || { echo "needs root" >&2; exit 1; }
+  mkdir -p $R
+  L=$R/lteprio-restore.log
+  : > $L
+  rm -f $QK
+  MODEM_DIRTY=0
+  lteprio_restore
+  rc=$?
+  [ $rc = 0 ] && [ "$MODEM_DIRTY" = 1 ] && { modem_restart || rc=1; }
+  cat $L
+  cat $L >> $V/tweaks.log
+  exit $rc
+  ;;
+
+lteprio-set)
+  [ "$(id -u)" = 0 ] || { echo "needs root" >&2; exit 1; }
+  mkdir -p $V
+  case "$2" in
+    bands)
+      val=$(printf '%s' "$3" | tr ',\t\r\n' '    ' | tr -s ' ' | sed 's/^ //; s/ $//')
+      out=""
+      cnt=0
+      for b in $val; do
+        case "$b" in
+          ''|*[!0-9]*) echo "invalid band '$b': use LTE band numbers 1-256 (e.g. 7 3 8 20)" >&2; exit 2 ;;
+        esac
+        [ "$b" -ge 1 ] && [ "$b" -le 256 ] || { echo "band '$b' out of range (1-256)" >&2; exit 2; }
+        case " $out " in *" $b "*) continue ;; esac
+        out="$out${out:+ }$b"
+        cnt=$((cnt + 1))
+      done
+      [ "$cnt" -ge 1 ] && [ "$cnt" -le 16 ] || { echo "need 1 to 16 LTE bands (e.g. 7 3 8 20)" >&2; exit 2; }
+      echo "$out" > $LP_BANDS_FILE
+      rm -f $QK
+      echo "$out"
+      ;;
+    thresh)
+      val=$(printf '%s' "$3" | tr -d ' \t\r\n' | sed 's/^-//')
+      case "$val" in
+        ''|*[!0-9]*) echo "invalid threshold: use dBm magnitude 80-140 (e.g. 125 or -125)" >&2; exit 2 ;;
+      esac
+      [ "$val" -ge 80 ] && [ "$val" -le 140 ] || { echo "threshold out of range (80-140 dBm)" >&2; exit 2; }
+      echo "$val" > $LP_THRESH_FILE
+      rm -f $QK
+      echo "$val"
+      ;;
+    *)
+      echo "usage: tweaks.sh lteprio-set bands \"<b1 b2 ...>\" | thresh <80..140>" >&2
+      exit 2
+      ;;
+  esac
   ;;
 
 unflag)
@@ -3072,7 +3389,7 @@ boot)
   ;;
 
 *)
-  echo "usage: tweaks.sh start|apply \"<tweaks>\" [full] | probe | status | report | unflag | dual5g-restore | modemboost-restore | txboost-restore | hotspot5g-set freq|cc <val> | autostart on|off"
+  echo "usage: tweaks.sh start|apply \"<tweaks>\" [full] | probe | status | report | unflag | dual5g-restore | modemboost-restore | txboost-restore | lteprio-restore | hotspot5g-set freq|cc <val> | lteprio-set bands|thresh <val> | autostart on|off"
   exit 2
   ;;
 esac

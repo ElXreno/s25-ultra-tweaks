@@ -762,6 +762,11 @@ function applyTheme(seedText, style) {
         <button class="btn danger" id="txboostrestore" type="button">Restore</button>
       </div>
       <div class="adv-row">
+        <span class="ico" data-icon="signal_cellular_alt"></span>
+        <div><div class="item-name">Restore LTE band priority backup</div><div class="item-desc">Writes back stock band_priority_list_v2 and removes lfs_sort_per_band_prio in modem EFS, then restarts the modem (~15 s without signal).</div></div>
+        <button class="btn danger" id="ltepriorestore" type="button">Restore</button>
+      </div>
+      <div class="adv-row">
         <span class="ico" data-icon="delete"></span>
         <div><div class="item-name">Remove Play services flags</div><div class="item-desc">Removes the Galaxy Watch battery fix override from Play services before uninstalling the module.</div></div>
         <button class="btn danger" id="unflag" type="button">Remove</button>
@@ -842,6 +847,7 @@ const TWEAKS = [
   { id: "modemboost", cat: "conn", persist: "unpick", name: "Modem CA, Rel-16 & 5G/VoLTE unlock", desc: "Removes CA/MDB pruning, upgrades 3GPP Release to Rel-16, unlocks 5G SA/VoNR allowlists, and enables multi-antenna search + VoLTE EVS FEC.", tech: "Deletes prune_ca_combos*/cap_prune*, clears /mdb/ plmn2cacombos_* and plmn2features* (unlocking Rel-16, EN-DC, DL 1024QAM, ROHC, UDC), sets lte_feature_enable*=0xFF, lte_feature_disable*=0x00, disables PRx-only search (srch_prx_only_thresh), enables nr5g_full_voice_support, appends active SIM MCCs to sa_plmn_permit_list* and ss_vonr_allowed_list*, and enables evs_channel_aware_receive=2 in imsservice. Leaves RF calibration and SAR Plimit untouched, backs up stock files to state dir and Download/s25tweaks-modem-backup/modemboost, and restarts the modem only when EFS changes." },
   { id: "nocpthrot", cat: "conn", persist: "unpick", name: "Disable SDHMS modem throttling", desc: "Stops Samsung SDHMS from dropping CA/5G under heat, charging, or screen-off idle (trades battery and heat for stable signal).", tech: "Creates Samsung SDHMS built-in disable flags (/data/data/com.sec.android.sdhms/sdhms_cp_low_mode_disable and sdhms_lte_fallback_disable, equivalent to CP TM Off) and restarts com.sec.android.sdhms without rebooting Android (verifies dev.sdhms.mstc_disable=1). Un-pick and apply to restore stock thermal and idle modem power saving." },
   { id: "txboost", cat: "conn", persist: "unpick", name: "Raise non-head uplink SAR limit (23 dBm)", desc: "Raises Qualcomm Smart Transmit DSI0 (non-head) LTE/5G Plimit to 23.0 dBm so sustained weak-signal uplink and headphone VoLTE calls don't drop by 3-4 dB. Head mode (DSI1) stays stock.", tech: "Uses bundled rtsarpatch to surgically patch /nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config (STX2 zlib+Protobuf), raising only DSI0 (non-head) mid/high-band LTE (120..168) and NR5G (182..226) Plimit entries below 23.0 dBm to 23.0 dBm (3GPP Class 3 ceiling). Leaves DSI1 (head), DSI127 (fallback), low bands, GSM/WCDMA, Wi-Fi/BT, and all other Protobuf fields byte-identical. Backs up stock rtsar_config to state dir and Download/s25tweaks-modem-backup/txboost, shares a single modem restart with other EFS tweaks, and auto-refreshes after firmware updates." },
+  { id: "lteprio", cat: "conn", persist: "unpick", name: "LTE band scan priority (B7 first)", desc: "Prioritizes configured LTE bands (default B7 before B3/B8/B20) during network scan down to -125 dBm without locking bands or losing CA.", tech: "Writes configurable uint16-LE band order to /nv/item_files/modem/lte/rrc/efs/band_priority_list_v2 (and _Subscription01) and enables LFS scan reordering via /nv/item_files/modem/lte/rrc/efs/lfs_sort_per_band_prio (4 bytes: enable=1 + uint16-LE positive dBm magnitude negated by modem, default 125 = -125 dBm). Prevents the modem from picking interference-heavy B3 over cleaner B7 on initial scan, RLF, or OOS recovery while keeping all LTE bands and CA active everywhere. Backs up stock files to state dir and Download/s25tweaks-modem-backup/lteprio and shares a single modem restart with other EFS tweaks." },
   { id: "roccet", cat: "conn", name: "TCP ROCCET congestion control", desc: "Loads Linux 7.4's cellular-oriented TCP ROCCET via eBPF struct_ops and switches default qdisc to fq to curb 4G/5G uplink bufferbloat.", tech: "Ports upstream Linux 7.4 net/ipv4/tcp_roccet.c (LAUNCH slow start, ORBITER RTT+ACK-rate congestion avoidance, 5 s min-RTT probing, 100% CA pacing, and ECN drain) as a CO-RE eBPF tcp_congestion_ops program pinned at /sys/fs/bpf/s25tweaks_roccet via bundled roccetctl (no kernel module or background daemon). Sets net.core.default_qdisc=fq (re-applying fq to active rmnet and wlan queues via tc) and net.ipv4.tcp_congestion_control=roccet; saves originals for clean rollback." },
 
   { id: "hideksu", cat: "system", name: "Hide KernelSU & mounts from apps", desc: "Hides KernelSU manager and module mounts from user-installed apps.", tech: "Binds a patched services.jar (compiled with ART dex2oat64 speed-profile) that hides me.weishu.kernelsu, plus runs the native hidemnt daemon to detach module mounts in user-installed apps' mount namespaces." },
@@ -885,7 +891,7 @@ function sym(name, cls) {
   return h("span", { class: "sym" + (cls ? " " + cls : ""), "aria-hidden": "true", text: String.fromCodePoint(parseInt(SYM[name] || SYM.auto_awesome, 16)) });
 }
 const ICON_OF = {
-  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune", nocpthrot: "bolt", txboost: "signal_cellular_alt", roccet: "tune",
+  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune", nocpthrot: "bolt", txboost: "signal_cellular_alt", lteprio: "layers", roccet: "tune",
   hideksu: "shield", chargewatts: "bolt", btoffload: "graphic_eq", noleaudio: "do_not_touch", lmkfix: "restart_alt", nosecure: "smartphone", netspeed: "signal_cellular_alt", volmonfix: "volume_up",
   battery: "battery_full", wearretry: "watch", features: "auto_awesome",
 };
@@ -897,7 +903,7 @@ const TWEAK = Object.fromEntries(TWEAKS.map(t => [t.id, t]));
 const IDS = TWEAKS.map(t => t.id);
 
 const STAYS_FALLBACK = "battery callrec hotspot6g hideksu".split(" ");
-const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "nocpthrot", "txboost", "roccet", "chargewatts", "btoffload", "noleaudio", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
+const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "nocpthrot", "txboost", "lteprio", "roccet", "chargewatts", "btoffload", "noleaudio", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
 const HELPERS = {
   hidemnt: "HideKSU's mount hiding",
   recorder: "the log recorder",
@@ -912,6 +918,7 @@ const WHERE = {
   modemboost: ["Modem CA, Rel-16 & 5G/VoLTE unlock", "CA/MDB pruning is removed (Rel-16 + EN-DC), 5G SA/VoNR allowlists include your SIM country, multi-antenna search is on, and VoLTE EVS Channel-Aware FEC is enabled. To undo, un-pick it and apply, or use Restore Modem EFS boost backup under More options."],
   nocpthrot: ["Disable SDHMS modem throttling", "Samsung SDHMS CP Thermal Mitigation and CpLowMode are off (dev.sdhms.mstc_disable=1). Un-pick and apply in warm weather or when battery life matters more than keeping CA/5G under load."],
   txboost: ["Non-head uplink SAR limit (23 dBm)", "Smart Transmit DSI0 (non-head) LTE/5G Plimit is raised to 23.0 dBm while head mode (DSI1), fallback (DSI127), and Wi-Fi/BT stay stock. To undo, un-pick it and apply, or use Restore SAR TX power backup under More options."],
+  lteprio: ["LTE band scan priority", "Modem scans and prefers your configured LTE band order (default B7, B3, B8, B20) down to the LFS threshold (default -125 dBm) while keeping all bands and CA enabled. Expand this row to customize band order or threshold, then apply. To undo, un-pick it and apply, or use Restore LTE band priority backup under More options."],
   roccet: ["TCP ROCCET congestion control", "Nothing to set: tcp_congestion_control=roccet (eBPF struct_ops) and default_qdisc=fq are active for outgoing TCP traffic. Un-pick and apply to restore stock cubic and pfifo_fast."],
   hideksu: ["Hide KernelSU & mounts", "Nothing to set: me.weishu.kernelsu is hidden via patched services.jar and module mounts are detached in user apps via hidemnt."],
   chargewatts: ["Charging speed in watts", "Plug in: lock screen, Always On Display, and charging notification show live watts and throttling reason. Un-pick and apply if SystemUI or AOD misbehaves."],
@@ -1344,6 +1351,62 @@ function h5ConfigBox() {
       ? "Enter MHz ranges/list for auto-select (e.g. 5180-5240 or 5180 5220) or a single 5 GHz channel (36, 40, 44, 48). Changes apply on the next hotspot toggle."
       : "No hostapd patch for this firmware in bundled payloads; 5 GHz stays on stock ch 149." }));
 }
+const LP_PRESETS = [
+  { val: "7 3 8 20", label: "B7 > B3 > B8 > B20" },
+  { val: "7 1 3 8 20", label: "B7 > B1 > B3 > B8 > B20" },
+  { val: "1 7 3 8 20", label: "B1 > B7 > B3 > B8 > B20" },
+];
+function lpConfigBox() {
+  const curBands = (S.probe && S.probe.lp && S.probe.lp.bands) || "7 3 8 20";
+  const curThresh = String((S.probe && S.probe.lp && S.probe.lp.thresh) || 125);
+  const bInp = h("input", { type: "text", id: "lp-bands-in", size: "1", value: curBands, placeholder: "7 3 8 20", spellcheck: "false", autocomplete: "off" });
+  const tInp = h("input", { type: "text", id: "lp-thresh-in", size: "1", value: "-" + curThresh, placeholder: "-125", spellcheck: "false", autocomplete: "off" });
+  const presets = h("div", { class: "h5-presets" });
+  const syncPressed = v => {
+    for (const b of presets.children) b.setAttribute("aria-pressed", String(b.dataset.val === v));
+  };
+  const saveBands = async v => {
+    const clean = String(v || "").trim().replace(/[,\s]+/g, " ");
+    if (!/^[0-9]+( [0-9]+){0,15}$/.test(clean)) {
+      toast("Use space-separated LTE band numbers 1-256 (e.g. 7 3 8 20)");
+      return;
+    }
+    const r = await exec(TW + " lteprio-set bands '" + clean + "'", 10000);
+    if (r.errno !== 0) { showError("Couldn't save LTE band priority list", r); return; }
+    const saved = (r.stdout || "").trim() || clean;
+    if (S.probe && S.probe.lp) S.probe.lp.bands = saved;
+    bInp.value = saved; syncPressed(saved);
+    toast("Band order saved (" + saved + "); tap Apply to write to modem");
+  };
+  const saveThresh = async v => {
+    const clean = String(v || "").trim().replace(/^-/, "");
+    if (!/^[0-9]{2,3}$/.test(clean) || Number(clean) < 80 || Number(clean) > 140) {
+      toast("Use threshold between -80 and -140 dBm (e.g. -125)");
+      return;
+    }
+    const r = await exec(TW + " lteprio-set thresh '" + clean + "'", 10000);
+    if (r.errno !== 0) { showError("Couldn't save LFS reorder threshold", r); return; }
+    const saved = (r.stdout || "").trim() || clean;
+    if (S.probe && S.probe.lp) S.probe.lp.thresh = Number(saved);
+    tInp.value = "-" + saved;
+    toast("Threshold saved (-" + saved + " dBm); tap Apply to write to modem");
+  };
+  for (const p of LP_PRESETS) {
+    presets.append(h("button", { class: "fchip", type: "button", "data-val": p.val, "aria-pressed": String(curBands === p.val),
+      onclick: () => saveBands(p.val) }, sym("check"), p.label));
+  }
+  const bBtn = h("button", { class: "btn", type: "button", text: "Save", onclick: () => saveBands(bInp.value) });
+  const tBtn = h("button", { class: "btn", type: "button", text: "Save", onclick: () => saveThresh(tInp.value) });
+  bInp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveBands(bInp.value); } });
+  tInp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveThresh(tInp.value); } });
+  return h("div", { class: "h5-cfg" },
+    h("span", { class: "h5-cfg-label", text: "LTE band priority order (highest first)" }),
+    presets,
+    h("div", { class: "h5-row" }, bInp, bBtn),
+    h("span", { class: "h5-cfg-label", text: "LFS reorder RSRP threshold (dBm, -80 to -140)" }),
+    h("div", { class: "h5-row" }, tInp, tBtn),
+    h("span", { class: "h5-hint", text: "Carriers above this threshold are sorted by your band list ahead of stronger raw-RSSI lower-priority bands. Tap Apply after saving to update modem EFS." }));
+}
 function moreBox(r) {
   const t = TWEAK[r.id], dl = h("dl", {});
   const add = (k, v) => { if (v) dl.append(h("dt", { text: k }), h("dd", { text: v })); };
@@ -1353,6 +1416,7 @@ function moreBox(r) {
   if (t.exp) add("Status", "Experimental: not fully tested. Turn it off if something looks wrong.");
   const box = h("div", { class: "more", id: "more-" + r.id, hidden: true }, dl);
   if (r.id === "hotspot5g") box.append(h5ConfigBox());
+  if (r.id === "lteprio") box.append(lpConfigBox());
   if (t.tech) box.append(h("div", { class: "tech", text: t.tech }));
   return box;
 }
@@ -1715,7 +1779,7 @@ window.addEventListener("popstate", () => {
 });
 
 const DEAD_MS = 5000;
-const MODEM_EFS_IDS = ["dual5g", "modemboost", "txboost"];
+const MODEM_EFS_IDS = ["dual5g", "modemboost", "txboost", "lteprio"];
 let pollN = 0, pollFails = 0, startedAt = 0, deadN = 0, deadAt = 0, shownLog = [];
 let pollGen = 0;
 function stopPolling() { pollGen++; if (S.pollTimer) clearTimeout(S.pollTimer); S.pollTimer = null; }
@@ -1975,7 +2039,7 @@ function planWarnings(ids) {
     w.push("The status bar and lock screen restart for a few seconds (Real-time charging speed in watts); Android itself doesn't.");
     brief.push("Status bar restarts briefly (~3 s) for charging watts.");
   }
-  if (all.has("dual5g") || all.has("modemboost") || all.has("txboost")) {
+  if (all.has("dual5g") || all.has("modemboost") || all.has("txboost") || all.has("lteprio")) {
     w.push("Modem EFS tweaks restart the modem once (about 15 seconds without signal) when modem files change.");
     if (modem) brief.push("Modem restarts once (~15 s without signal).");
   }
@@ -2121,6 +2185,22 @@ async function onTxBoostRestore(e) {
   refresh();
 }
 
+async function onLtePrioRestore(e) {
+  const body = h("div", {},
+    h("p", { text: "This writes back the stock band_priority_list_v2 files and removes lfs_sort_per_band_prio in modem EFS, then restarts the modem (about 15 seconds without signal)." }),
+    h("p", { text: "Use this to revert LTE band scan priority directly without running a full apply." }));
+  if (!(await confirmDialog({ title: "Restore LTE band priority backup?", body, ok: "Restore", danger: true }))) return;
+  const b = e.target, label = b.textContent; b.disabled = true; b.textContent = "Restoring...";
+  const busy = busyDialog("Restoring LTE band priority backup...", "Writes the stock EFS items back and restarts the modem (about 15 seconds without signal).");
+  const j = await runJob("lteprio-restore", TW + " lteprio-restore", { maxMs: 90000,
+    joined: () => busy.note("A modem restore started earlier is still running; its result shows here when it ends.") });
+  busy(); b.disabled = false; b.textContent = label;
+  if (jobTrouble(j, "Couldn't restore the LTE band priority backup", "The modem restore is still running",
+    "It's taking longer than usual. Check tweaks.log or refresh in a moment.")) return;
+  toast(j.out.split("\n").pop() || "LTE band priority backup restored");
+  refresh();
+}
+
 async function onUnflag(e) {
   const body = h("div", {},
     h("p", { text: "This removes the Google Play services flag override added by Galaxy Watch out-of-range battery fix." }),
@@ -2253,6 +2333,7 @@ function wire() {
   $("dual5grestore").addEventListener("click", onDual5gRestore);
   $("modemboostrestore").addEventListener("click", onModemBoostRestore);
   $("txboostrestore").addEventListener("click", onTxBoostRestore);
+  $("ltepriorestore").addEventListener("click", onLtePrioRestore);
   $("unflag").addEventListener("click", onUnflag);
   $("report").addEventListener("click", onReport);
   $("bootlog").addEventListener("toggle", onBootLog);
@@ -2300,7 +2381,8 @@ function installMock() {
     if (has("nocpthrot")) add(0.3, "nocpthrot: SDHMS modem throttling disabled (CP TM Off, dev.sdhms.mstc_disable=1)");
     if (has("roccet")) add(0.3, "roccet: on (tcp_congestion_control=roccet, default_qdisc=fq)");
     if (has("txboost")) { add(0.4, "txboost: stock rtsar_config backed up to /data/adb/s25tweaks/txboost/stock and /sdcard/Download/s25tweaks-modem-backup/txboost"); add(0.3, "txboost: applied (patched 100 DSI0 entries across 22 LTE/NR bands to 23.0 dBm)"); }
-    if (has("dual5g") || has("modemboost") || has("txboost")) { add(0.3, "modem: restarting modem (no signal for ~15 s)"); add(4, "modem: modem back up"); }
+    if (has("lteprio")) { add(0.3, "lteprio: stock modem EFS files backed up to /data/adb/s25tweaks/lteprio/stock and /sdcard/Download/s25tweaks-modem-backup/lteprio"); add(0.3, "lteprio: applied (bands [" + (st.lpbands || "7 3 8 20") + "], LFS reorder threshold -" + (st.lpthresh || 125) + " dBm, 4 EFS item(s))"); }
+    if (has("dual5g") || has("modemboost") || has("txboost") || has("lteprio")) { add(0.3, "modem: restarting modem (no signal for ~15 s)"); add(4, "modem: modem back up"); }
     if (has("hideksu")) { add(0.3, "hideksu: compiling the patched jar for the framework"); add(2.5, "hideksu: patched services.jar bound and hidemnt running"); }
     if (has("battery")) add(0.4, "battery: sec_auth exposed and EU battery page enabled");
     if (has("features")) add(0.3, "features: VoIP louder voice and scheduled auto power on/off enabled");
@@ -2348,7 +2430,8 @@ function installMock() {
       phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "26201" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
       h5: { cc: "SG", freq: st.h5freq || "5180-5240", hostapd: true },
-      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("txboost"), tw("roccet"), tw("hideksu"), tw("chargewatts"), tw("btoffload"), tw("noleaudio"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
+      lp: { bands: st.lpbands || "7 3 8 20", thresh: st.lpthresh || 125 },
+      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("txboost"), tw("lteprio"), tw("roccet"), tw("hideksu"), tw("chargewatts"), tw("btoffload"), tw("noleaudio"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
   }
   function parts(cmd) {
     let out = "", err = "", delay = 150;
@@ -2383,8 +2466,8 @@ function installMock() {
       if (!j || bad === "gone") return [0, "@@job\ngone\n", "", 100];
       if (now() - j.at < jobMs(m[1])) return [0, "@@job\nrunning\n", "", 100];
       if (bad === "fail") return [0, "@@job\n1\n@@out\n\n@@err\nmock: " + m[1] + " failed\n", "", 150];
-      if (!rep) { if (m[1] === "modemboost-restore") delete st.active.modemboost; else if (m[1] === "txboost-restore") delete st.active.txboost; else delete st.active.dual5g; }
-      return [0, "@@job\n0\n@@out\n" + (rep ? REPORT : (m[1] === "modemboost-restore" ? "modemboost: stock modem EFS files restored; modem back up" : m[1] === "txboost-restore" ? "txboost: stock rtsar_config restored; modem back up" : "dual5g: stock policyman restored; modem back up")) + "\n\n@@err\n", "", 150];
+      if (!rep) { if (m[1] === "modemboost-restore") delete st.active.modemboost; else if (m[1] === "txboost-restore") delete st.active.txboost; else if (m[1] === "lteprio-restore") delete st.active.lteprio; else delete st.active.dual5g; }
+      return [0, "@@job\n0\n@@out\n" + (rep ? REPORT : (m[1] === "modemboost-restore" ? "modemboost: stock modem EFS files restored; modem back up" : m[1] === "txboost-restore" ? "txboost: stock rtsar_config restored; modem back up" : m[1] === "lteprio-restore" ? "lteprio: stock LTE band priority restored; modem back up" : "dual5g: stock policyman restored; modem back up")) + "\n\n@@err\n", "", 150];
     }
     if (/^echo @@/.test(cmd)) return parts(cmd);
     if (/tweaks\.sh probe$/.test(cmd)) return [0, probeJson() + "\n", "", 500];
@@ -2399,6 +2482,14 @@ function installMock() {
     if ((m = cmd.match(/tweaks\.sh hotspot5g-set freq '([^']*)'$/))) {
       st.h5freq = m[1] || "5180-5240"; save();
       return [0, st.h5freq + "\n", "", 200];
+    }
+    if ((m = cmd.match(/tweaks\.sh lteprio-set bands '([^']*)'$/))) {
+      st.lpbands = m[1] || "7 3 8 20"; save();
+      return [0, st.lpbands + "\n", "", 200];
+    }
+    if ((m = cmd.match(/tweaks\.sh lteprio-set thresh '([^']*)'$/))) {
+      st.lpthresh = Number(m[1]) || 125; save();
+      return [0, String(st.lpthresh) + "\n", "", 200];
     }
     if ((m = cmd.match(/tweaks\.sh autostart (on|off)$/))) {
       st.autostart = m[1] === "on"; save();
