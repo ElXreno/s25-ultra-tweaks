@@ -842,6 +842,7 @@ const TWEAKS = [
   { id: "modemboost", cat: "conn", persist: "unpick", name: "Modem CA, Rel-16 & 5G/VoLTE unlock", desc: "Removes CA/MDB pruning, upgrades 3GPP Release to Rel-16, unlocks 5G SA/VoNR allowlists, and enables multi-antenna search + VoLTE EVS FEC.", tech: "Deletes prune_ca_combos*/cap_prune*, clears /mdb/ plmn2cacombos_* and plmn2features* (unlocking Rel-16, EN-DC, DL 1024QAM, ROHC, UDC), sets lte_feature_enable*=0xFF, lte_feature_disable*=0x00, disables PRx-only search (srch_prx_only_thresh), enables nr5g_full_voice_support, appends active SIM MCCs to sa_plmn_permit_list* and ss_vonr_allowed_list*, and enables evs_channel_aware_receive=2 in imsservice. Leaves RF calibration and SAR Plimit untouched, backs up stock files to state dir and Download/s25tweaks-modem-backup/modemboost, and restarts the modem only when EFS changes." },
   { id: "nocpthrot", cat: "conn", persist: "unpick", name: "Disable SDHMS modem throttling", desc: "Stops Samsung SDHMS from dropping CA/5G under heat, charging, or screen-off idle (trades battery and heat for stable signal).", tech: "Creates Samsung SDHMS built-in disable flags (/data/data/com.sec.android.sdhms/sdhms_cp_low_mode_disable and sdhms_lte_fallback_disable, equivalent to CP TM Off) and restarts com.sec.android.sdhms without rebooting Android (verifies dev.sdhms.mstc_disable=1). Un-pick and apply to restore stock thermal and idle modem power saving." },
   { id: "txboost", cat: "conn", persist: "unpick", name: "Raise non-head uplink SAR limit (23 dBm)", desc: "Raises Qualcomm Smart Transmit DSI0 (non-head) LTE/5G Plimit to 23.0 dBm so sustained weak-signal uplink and headphone VoLTE calls don't drop by 3-4 dB. Head mode (DSI1) stays stock.", tech: "Uses bundled rtsarpatch to surgically patch /nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config (STX2 zlib+Protobuf), raising only DSI0 (non-head) mid/high-band LTE (120..168) and NR5G (182..226) Plimit entries below 23.0 dBm to 23.0 dBm (3GPP Class 3 ceiling). Leaves DSI1 (head), DSI127 (fallback), low bands, GSM/WCDMA, Wi-Fi/BT, and all other Protobuf fields byte-identical. Backs up stock rtsar_config to state dir and Download/s25tweaks-modem-backup/txboost, shares a single modem restart with other EFS tweaks, and auto-refreshes after firmware updates." },
+  { id: "roccet", cat: "conn", name: "TCP ROCCET congestion control", desc: "Loads Linux 7.4's cellular-oriented TCP ROCCET via eBPF struct_ops and switches default qdisc to fq to curb 4G/5G uplink bufferbloat.", tech: "Ports upstream Linux 7.4 net/ipv4/tcp_roccet.c (LAUNCH slow start, ORBITER RTT+ACK-rate congestion avoidance, 5 s min-RTT probing, 100% CA pacing, and ECN drain) as a CO-RE eBPF tcp_congestion_ops program pinned at /sys/fs/bpf/s25tweaks_roccet via bundled roccetctl (no kernel module or background daemon). Sets net.core.default_qdisc=fq (re-applying fq to active rmnet and wlan queues via tc) and net.ipv4.tcp_congestion_control=roccet; saves originals for clean rollback." },
 
   { id: "hideksu", cat: "system", name: "Hide KernelSU & mounts from apps", desc: "Hides KernelSU manager and module mounts from user-installed apps.", tech: "Binds a patched services.jar (compiled with ART dex2oat64 speed-profile) that hides me.weishu.kernelsu, plus runs the native hidemnt daemon to detach module mounts in user-installed apps' mount namespaces." },
   { id: "chargewatts", cat: "system", name: "Real-time charging speed in watts", desc: "Shows live battery power in watts and throttling reason while charging.", tech: "Shows live battery power in watts and throttling reason on the lock screen, charging notification, and Always On Display (supports both built-in AOD 8.9.65.90 and Galaxy Store 8.9.67.3, with automatic SystemUI crash-loop rollback)." },
@@ -884,7 +885,7 @@ function sym(name, cls) {
   return h("span", { class: "sym" + (cls ? " " + cls : ""), "aria-hidden": "true", text: String.fromCodePoint(parseInt(SYM[name] || SYM.auto_awesome, 16)) });
 }
 const ICON_OF = {
-  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune", nocpthrot: "bolt", txboost: "signal_cellular_alt",
+  hotspot5g: "wifi_tethering", hotspot6g: "wifi", callrec: "voicemail", nronly: "signal_cellular_alt", dual5g: "sim_card", modemboost: "tune", nocpthrot: "bolt", txboost: "signal_cellular_alt", roccet: "tune",
   hideksu: "shield", chargewatts: "bolt", btoffload: "graphic_eq", noleaudio: "do_not_touch", lmkfix: "restart_alt", nosecure: "smartphone", netspeed: "signal_cellular_alt", volmonfix: "volume_up",
   battery: "battery_full", wearretry: "watch", features: "auto_awesome",
 };
@@ -896,7 +897,7 @@ const TWEAK = Object.fromEntries(TWEAKS.map(t => [t.id, t]));
 const IDS = TWEAKS.map(t => t.id);
 
 const STAYS_FALLBACK = "battery callrec hotspot6g hideksu".split(" ");
-const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "nocpthrot", "txboost", "chargewatts", "btoffload", "noleaudio", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
+const NO_FRAMEWORK_RESTART = ["hotspot5g", "dual5g", "modemboost", "nocpthrot", "txboost", "roccet", "chargewatts", "btoffload", "noleaudio", "lmkfix", "nosecure", "netspeed", "volmonfix", "wearretry"];
 const HELPERS = {
   hidemnt: "HideKSU's mount hiding",
   recorder: "the log recorder",
@@ -911,6 +912,7 @@ const WHERE = {
   modemboost: ["Modem CA, Rel-16 & 5G/VoLTE unlock", "CA/MDB pruning is removed (Rel-16 + EN-DC), 5G SA/VoNR allowlists include your SIM country, multi-antenna search is on, and VoLTE EVS Channel-Aware FEC is enabled. To undo, un-pick it and apply, or use Restore Modem EFS boost backup under More options."],
   nocpthrot: ["Disable SDHMS modem throttling", "Samsung SDHMS CP Thermal Mitigation and CpLowMode are off (dev.sdhms.mstc_disable=1). Un-pick and apply in warm weather or when battery life matters more than keeping CA/5G under load."],
   txboost: ["Non-head uplink SAR limit (23 dBm)", "Smart Transmit DSI0 (non-head) LTE/5G Plimit is raised to 23.0 dBm while head mode (DSI1), fallback (DSI127), and Wi-Fi/BT stay stock. To undo, un-pick it and apply, or use Restore SAR TX power backup under More options."],
+  roccet: ["TCP ROCCET congestion control", "Nothing to set: tcp_congestion_control=roccet (eBPF struct_ops) and default_qdisc=fq are active for outgoing TCP traffic. Un-pick and apply to restore stock cubic and pfifo_fast."],
   hideksu: ["Hide KernelSU & mounts", "Nothing to set: me.weishu.kernelsu is hidden via patched services.jar and module mounts are detached in user apps via hidemnt."],
   chargewatts: ["Charging speed in watts", "Plug in: lock screen, Always On Display, and charging notification show live watts and throttling reason. Un-pick and apply if SystemUI or AOD misbehaves."],
   btoffload: ["LDAC & AAC A2DP hardware offload", "Nothing to set: LDAC and AAC stream directly from Hexagon ADSP to the Bluetooth controller (BTFM_PROXY) with hardware ABR. Un-pick and apply to restore stock software encoding."],
@@ -2296,6 +2298,7 @@ function installMock() {
     if (has("dual5g")) { add(0.6, "dual5g: original modem file backed up to /data/adb/s25tweaks/dual5g/stock and /sdcard/Download/s25tweaks-modem-backup"); add(0.4, "dual5g: msim_plmns updated with 262-*"); }
     if (has("modemboost")) { add(0.5, "modemboost: stock modem EFS files backed up to /data/adb/s25tweaks/modemboost/stock and /sdcard/Download/s25tweaks-modem-backup/modemboost"); add(0.4, "modemboost: applied (4 prune removed, 4 mdb cleared, 6 items unlocked, 4 PLMN lists updated)"); }
     if (has("nocpthrot")) add(0.3, "nocpthrot: SDHMS modem throttling disabled (CP TM Off, dev.sdhms.mstc_disable=1)");
+    if (has("roccet")) add(0.3, "roccet: on (tcp_congestion_control=roccet, default_qdisc=fq)");
     if (has("txboost")) { add(0.4, "txboost: stock rtsar_config backed up to /data/adb/s25tweaks/txboost/stock and /sdcard/Download/s25tweaks-modem-backup/txboost"); add(0.3, "txboost: applied (patched 100 DSI0 entries across 22 LTE/NR bands to 23.0 dBm)"); }
     if (has("dual5g") || has("modemboost") || has("txboost")) { add(0.3, "modem: restarting modem (no signal for ~15 s)"); add(4, "modem: modem back up"); }
     if (has("hideksu")) { add(0.3, "hideksu: compiling the patched jar for the framework"); add(2.5, "hideksu: patched services.jar bound and hidemnt running"); }
@@ -2345,7 +2348,7 @@ function installMock() {
       phone: { model: "SM-S938B", firmware: "S938BXXUCDZIF", csc: "EUX", android: "17", kernel: "6.6.77-android15-8-s938b", gms: 264531035, sim: q.get("sim") || "26201" },
       picked: st.picked, autostart: st.autostart, applying: !!st.run, dead: (q.get("dead") || "").split(",").filter(Boolean),
       h5: { cc: "SG", freq: st.h5freq || "5180-5240", hostapd: true },
-      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("txboost"), tw("hideksu"), tw("chargewatts"), tw("btoffload"), tw("noleaudio"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
+      tweaks: [tw("hotspot5g"), tw("hotspot6g"), tw("callrec"), tw("nronly"), tw("dual5g"), tw("modemboost"), tw("nocpthrot"), tw("txboost"), tw("roccet"), tw("hideksu"), tw("chargewatts"), tw("btoffload"), tw("noleaudio"), tw("lmkfix"), tw("nosecure"), tw("netspeed"), tw("volmonfix"), tw("battery"), tw("wearretry"), tw("features")] });
   }
   function parts(cmd) {
     let out = "", err = "", delay = 150;

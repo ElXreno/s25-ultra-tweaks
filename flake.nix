@@ -25,7 +25,8 @@
         };
       };
 
-      crossStatic = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
+      crossMusl = pkgs.pkgsCross.aarch64-multiplatform-musl;
+      crossStatic = crossMusl.pkgsStatic;
       version = lib.trim (builtins.readFile ./version.txt);
 
       hidemnt = crossStatic.stdenv.mkDerivation {
@@ -78,6 +79,36 @@
         '';
       };
 
+      roccetctl = crossStatic.stdenv.mkDerivation {
+        pname = "roccetctl";
+        inherit version;
+        src = ./src/roccet;
+        nativeBuildInputs = [
+          pkgs.llvmPackages.clang-unwrapped
+          pkgs.bpftools
+        ];
+        buildInputs = [
+          crossStatic.zlib
+          crossStatic.zstd
+        ];
+        buildPhase = ''
+          clang -O2 -g -target bpf -D__TARGET_ARCH_arm64 \
+            -I${pkgs.libbpf}/include \
+            -I${pkgs.linuxHeaders}/include \
+            -c roccet.bpf.c -o roccet.bpf.o
+          bpftool gen skeleton roccet.bpf.o > roccet.skel.h
+          $CC -O2 -static -s -Wall -Wextra \
+            -I${crossMusl.libbpf}/include \
+            -o roccetctl roccetctl.c \
+            ${crossMusl.libbpf}/lib/libbpf.a \
+            ${crossMusl.elfutils.out}/lib/libelf.a \
+            -lz -lzstd
+        '';
+        installPhase = ''
+          install -Dm755 roccetctl $out/bin/roccetctl
+        '';
+      };
+
       sqlite3 =
         pkgs.runCommand "sqlite3"
           {
@@ -103,6 +134,7 @@
         install -Dm755 ${omcdec}/bin/omcdec $out/bin/omcdec
         install -Dm755 ${efstool}/bin/efstool $out/bin/efstool
         install -Dm755 ${rtsarpatch}/bin/rtsarpatch $out/bin/rtsarpatch
+        install -Dm755 ${roccetctl}/bin/roccetctl $out/bin/roccetctl
         install -Dm755 ${sqlite3}/bin/sqlite3 $out/bin/sqlite3
         install -Dm755 ${zstd}/bin/zstd $out/bin/zstd
       '';
@@ -197,6 +229,7 @@
           omcdec
           efstool
           rtsarpatch
+          roccetctl
           sqlite3
           zstd
           native-tools

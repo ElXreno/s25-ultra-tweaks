@@ -14,7 +14,7 @@ lock_alive() { lp=$(cat $APPLY_LOCK/pid 2>/dev/null); [ -n "$lp" ] && kill -0 "$
 [ "$1" = applying ] && { if lock_alive; then echo 1; else echo 0; fi; exit 0; }
 
 STAYS_TILL_REBOOT="battery callrec hotspot6g hideksu"
-TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost hideksu chargewatts btoffload noleaudio lmkfix nosecure netspeed volmonfix battery wearretry features"
+TWEAK_IDS="hotspot5g hotspot6g callrec nronly dual5g modemboost nocpthrot txboost roccet hideksu chargewatts btoffload noleaudio lmkfix nosecure netspeed volmonfix battery wearretry features"
 
 KREL=""
 PDA=""
@@ -39,6 +39,8 @@ EFST=$D/files/efstool
 if [ -f $EFST ]; then [ -x $EFST ] || chmod 755 $EFST 2>/dev/null; else EFST=/dev/s25tweaks_efstool; fi
 RTSARP=$D/files/rtsarpatch
 [ -f $RTSARP ] && { [ -x $RTSARP ] || chmod 755 $RTSARP 2>/dev/null; }
+ROCCETCTL=$D/files/roccetctl
+[ -f $ROCCETCTL ] && { [ -x $ROCCETCTL ] || chmod 755 $ROCCETCTL 2>/dev/null; }
 SQ=$D/files/sqlite3
 if [ -f $SQ ]; then [ -x $SQ ] || chmod 755 $SQ 2>/dev/null; else SQ=/dev/s25tweaks_sqlite3; fi
 
@@ -95,6 +97,8 @@ LMK_SWAP=60
 LMK_SWAP_PROP=sys.sysctl.swappiness
 LMK_UNDO=$V/undo/lmkfix
 LMK_SWAP_UNDO=$V/undo/lmkfix-swap
+ROCCET_PIN=/sys/fs/bpf/s25tweaks_roccet
+ROCCET_UNDO=$V/undo/roccet
 BT_PKG=com.android.bluetooth
 BT_PROP=persist.bluetooth.samsung.a2dp_offload.cap
 BT_CAP_STOCK=sbc-aptx-ssc-hifi
@@ -889,6 +893,65 @@ nosecure_apply() {
   nsec_on && { log "nosecure: on (apps can't block screenshots)"; return 0; }
   if nsec_set 1; then log "nosecure: on; screenshots, screen recording and Circle to Search work in FLAG_SECURE apps"
   else log "nosecure: window manager didn't take the switch"; return 1; fi
+}
+
+roccet_cc() { cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null; }
+roccet_qdisc() { cat /proc/sys/net/core/default_qdisc 2>/dev/null; }
+roccet_on() { [ "$(roccet_cc)" = roccet ] && [ -e $ROCCET_PIN ]; }
+
+roccet_reapply_qdisc() {
+  [ -x /system/bin/tc ] || return 0
+  for rc_if in /sys/class/net/rmnet_ipa* /sys/class/net/rmnet_data* /sys/class/net/wlan*; do
+    [ -e "$rc_if" ] || continue
+    rc_dev=${rc_if##*/}
+    rc_cur=$(/system/bin/tc qdisc show dev "$rc_dev" 2>/dev/null | head -n 1)
+    case "$rc_cur" in
+      "qdisc mq "*) /system/bin/tc qdisc replace dev "$rc_dev" root mq 2>/dev/null || true ;;
+      "qdisc pfifo_fast "*|"qdisc fq "*) /system/bin/tc qdisc replace dev "$rc_dev" root "$1" 2>/dev/null || true ;;
+    esac
+  done
+}
+
+roccet_apply() {
+  roccet_on && { roccet_reapply_qdisc fq; log "roccet: on (tcp_congestion_control=roccet, default_qdisc=$(roccet_qdisc))"; return 0; }
+  [ -x $ROCCETCTL ] || { log "roccet: files/roccetctl is missing; skipped"; return 1; }
+  mkdir -p $V/undo
+  if [ ! -f $ROCCET_UNDO ]; then
+    rc_cc=$(roccet_cc)
+    rc_qd=$(roccet_qdisc)
+    [ "$rc_cc" = roccet ] && rc_cc=cubic
+    printf '%s %s\n' "${rc_cc:-cubic}" "${rc_qd:-pfifo_fast}" > $ROCCET_UNDO
+  fi
+  if ! $ROCCETCTL load >> $L 2>&1; then
+    log "roccet: failed to load eBPF struct_ops"
+    return 1
+  fi
+  echo fq > /proc/sys/net/core/default_qdisc 2>/dev/null || true
+  roccet_reapply_qdisc fq
+  if ! echo roccet > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null; then
+    log "roccet: failed to activate tcp_congestion_control=roccet"
+    return 1
+  fi
+  roccet_on || { log "roccet: activated, but live is $(roccet_cc)"; return 1; }
+  log "roccet: on (tcp_congestion_control=roccet, default_qdisc=$(roccet_qdisc))"
+}
+
+roccet_off() {
+  [ -f $ROCCET_UNDO ] || [ -e $ROCCET_PIN ] || [ "$(roccet_cc)" = roccet ] || return 1
+  rc_cc=cubic
+  rc_qd=pfifo_fast
+  if [ -f $ROCCET_UNDO ]; then
+    read -r rc_cc rc_qd < $ROCCET_UNDO 2>/dev/null || true
+    rm -f $ROCCET_UNDO
+    [ -n "$rc_cc" ] && [ "$rc_cc" != roccet ] || rc_cc=cubic
+    [ -n "$rc_qd" ] || rc_qd=pfifo_fast
+  fi
+  echo "$rc_cc" > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null || echo cubic > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null || true
+  echo "$rc_qd" > /proc/sys/net/core/default_qdisc 2>/dev/null || true
+  roccet_reapply_qdisc "$rc_qd"
+  if [ -x $ROCCETCTL ]; then $ROCCETCTL unload >/dev/null 2>&1 || rm -f $ROCCET_PIN
+  else rm -f $ROCCET_PIN; fi
+  return 0
 }
 
 lmk_eff() {
@@ -2287,6 +2350,8 @@ net_job() {
   else nronly_off; fi
   if has nocpthrot; then nocpthrot_apply
   elif nocpthrot_off; then log "nocpthrot: not picked; SDHMS modem throttling restored"; fi
+  if has roccet; then roccet_apply
+  elif roccet_off; then log "roccet: not picked; stock TCP congestion control restored"; fi
   if has lmkfix; then lmkfix_apply
   elif lmk_off; then log "lmkfix: not picked; lmkd swap ratio restored"; fi
   if has netspeed; then netspeed_apply
@@ -2407,6 +2472,10 @@ why_not() {
       [ -x $EFST ] || { echo "files/efstool is missing"; return; }
       [ -x $RTSARP ] || { echo "files/rtsarpatch is missing"; return; }
       [ -x /vendor/bin/diag_socket_log ] || echo "this firmware has no /vendor/bin/diag_socket_log" ;;
+    roccet)
+      [ -x $ROCCETCTL ] || { echo "files/roccetctl is missing"; return; }
+      [ -r /sys/kernel/btf/vmlinux ] || { echo "kernel BTF (/sys/kernel/btf/vmlinux) is unavailable"; return; }
+      [ -d /sys/fs/bpf ] || echo "bpffs (/sys/fs/bpf) is not mounted" ;;
     features)
       ff_ok || echo "this firmware's $FF can't be edited" ;;
     hideksu)
@@ -2491,6 +2560,7 @@ is_on() {
     modemboost) [ -f $MB/applied ] ;;
     nocpthrot) nocpthrot_on ;;
     txboost) [ -f $TB/applied ] ;;
+    roccet) roccet_on ;;
     hideksu) hideksu_on ;;
     chargewatts) cw_on ;;
     btoffload) bt_on ;;
@@ -2742,6 +2812,7 @@ status)
   echo "modemboost: $([ -f $MB/applied ] && echo "on ($(cat $MB/applied))" || echo off)$([ -d $MB/stock ] && [ -n "$(ls -A $MB/stock 2>/dev/null)" ] && echo "; stock backup in $MB/stock")"
   echo "nocpthrot: $(nocpthrot_on && echo "on (dev.sdhms.mstc_disable=1)" || echo off)"
   echo "txboost:  $([ -f $TB/applied ] && echo "on ($(cat $TB/applied))" || echo off)$([ -f $TB/stock/rtsar_config ] && echo "; stock backup in $TB/stock")"
+  echo "roccet:   $(roccet_on && echo "on ($(roccet_cc), qdisc $(roccet_qdisc))" || echo "off ($(roccet_cc), qdisc $(roccet_qdisc))")"
   echo "hideksu:  $(hideksu_on && echo "on (services.jar patched)" || { bound $KSUJAR && echo "bound, waiting for restart" || echo off; }); mounts $(hidemnt_running && echo "hidden" || echo "visible")"
   echo "chargewatts: $(if cw_on; then echo "lock screen on, AOD $(cw_aod_on && echo on || echo off)"; else echo off; fi)"
   echo "btoffload: $(bt_on && echo "on ($(getprop $BT_PROP))" || echo "off ($(getprop $BT_PROP))")"
@@ -2782,6 +2853,7 @@ cleanup)
   fi
   [ "$MODEM_DIRTY" = 1 ] && modem_restart
   nocpthrot_off && say "nocpthrot: SDHMS modem throttling restored"
+  roccet_off && say "roccet: stock TCP congestion control restored"
   hotspot5g_off && say "hotspot5g: Wi-Fi country override cleared"
   lmk_off && say "lmkfix: lmkd swap ratio restored"
   btoffload_off && say "btoffload: stock Bluetooth A2DP offload restored"

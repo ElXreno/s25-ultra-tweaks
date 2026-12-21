@@ -40,7 +40,7 @@ if [ -z "$TOOLS_DIR" ]; then
   command -v nix >/dev/null || die "nix not found (or pass --tools-dir)"
   TOOLS_DIR="$(nix build --no-link --print-out-paths "$ROOT#native-tools^out")/bin"
 fi
-for b in hidemnt omcdec efstool rtsarpatch sqlite3 zstd; do
+for b in hidemnt omcdec efstool rtsarpatch roccetctl sqlite3 zstd; do
   [ -x "$TOOLS_DIR/$b" ] || die "missing static tool: $TOOLS_DIR/$b"
 done
 
@@ -61,7 +61,7 @@ done
 cp -R "$M/webroot" "$S/webroot"
 cp "$ROOT/device/tweaks.sh" "$S/"
 
-for b in hidemnt omcdec efstool rtsarpatch sqlite3 zstd; do
+for b in hidemnt omcdec efstool rtsarpatch roccetctl sqlite3 zstd; do
   cp "$TOOLS_DIR/$b" "$S/files/$b"
 done
 
@@ -89,7 +89,7 @@ fi
 find "$S" -type d -exec chmod 755 {} +
 find "$S" -type f -exec chmod 644 {} +
 for f in customize.sh service.sh action.sh uninstall.sh tweaks.sh; do chmod 755 "$S/$f"; done
-for b in hidemnt omcdec efstool rtsarpatch sqlite3 zstd; do chmod 755 "$S/files/$b"; done
+for b in hidemnt omcdec efstool rtsarpatch roccetctl sqlite3 zstd; do chmod 755 "$S/files/$b"; done
 
 mkdir -p "$OUT_DIR"
 Z=$OUT_DIR/s25-ultra-tweaks-$VER.zip

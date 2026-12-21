@@ -2,7 +2,7 @@
 
 Offline KernelSU module with a Material 3 WebUI for **Samsung Galaxy S25 Ultra** (`SM-S938*`, `SC-52F`, `SCG32`) on **One UI 9 / Android 17**.
 
-Static `aarch64` native helpers (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `sqlite3`, `zstd`) and compact `zstd --patch-from` binary deltas are bundled directly inside the module zip - zero runtime downloads, SELinux stays enforcing, and every change is backed up and reversible.
+Static `aarch64` native helpers (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `roccetctl`, `sqlite3`, `zstd`) and compact `zstd --patch-from` binary deltas are bundled directly inside the module zip - zero runtime downloads, SELinux stays enforcing, and every change is backed up and reversible.
 
 Based on and adapted from [dtechterminal/s23-ultra-tweaks](https://github.com/dtechterminal/s23-ultra-tweaks) (GPL-2.0).
 
@@ -29,7 +29,7 @@ KernelSU picks up new releases automatically via `updateJson`.
 
 ## Supported firmware for binary patches
 
-Four tweaks (`hideksu`, `chargewatts`, `btoffload`, and the 5 GHz channel override of `hotspot5g`) apply prebuilt `zstd --patch-from` binary deltas to stock files. The other 15 tweaks have no firmware-specific binary dependency.
+Four tweaks (`hideksu`, `chargewatts`, `btoffload`, and the 5 GHz channel override of `hotspot5g`) apply prebuilt `zstd --patch-from` binary deltas to stock files. The other 16 tweaks have no firmware-specific binary dependency.
 
 | Firmware / Component | `hideksu` | `chargewatts` | `btoffload` | `hotspot5g` (`hostapd`) |
 |---|:---:|:---:|:---:|:---:|
@@ -39,7 +39,7 @@ Four tweaks (`hideksu`, `chargewatts`, `btoffload`, and the 5 GHz channel overri
 
 On an unlisted firmware, those four rows appear greyed out with the stock file MD5, while everything else remains usable. To request a new build, open an issue with the PDA version and CSC (no APK uploads needed).
 
-## Features (19 tweaks)
+## Features (20 tweaks)
 
 | ID | Category | What it does | Restart | Persistence | Binary delta |
 |---|---|---|---|---|---|
@@ -51,6 +51,7 @@ On an unlisted firmware, those four rows appear greyed out with the stock file M
 | `modemboost` | Connectivity | Removes CA/MDB pruning, unlocks Rel-16/SA/VoNR allowlists, multi-antenna search, and EVS FEC | Modem (~15 s) | Until un-picked | No |
 | `nocpthrot` | Connectivity | Disables Samsung SDHMS modem thermal/idle throttling (`CP TM Off`) | SDHMS only | Until un-picked | No |
 | `txboost` | Connectivity | Raises non-head (`DSI0`) Smart Transmit LTE/NR `Plimit` to `23.0 dBm` | Modem (~15 s) | Until un-picked | No |
+| `roccet` | Connectivity | Loads Linux 7.4 TCP ROCCET congestion control via eBPF `struct_ops` and sets `default_qdisc=fq` | None | Per boot | No |
 | `hideksu` | System | Hides KernelSU manager (`services.jar`) and detaches module mounts (`hidemnt`) | Android | Per boot | `services.jar` |
 | `chargewatts` | System | Shows live charging speed in watts and throttling reason on lock screen, AOD, and notification | SystemUI (~3 s) | Per boot | `SystemUI`, `AOD` |
 | `btoffload` | System | Routes LDAC (96 kHz/32-bit, ABR) and AAC through Qualcomm ADSP hardware offload | Bluetooth (~2 s) | Per boot | `Bluetooth.apk` |
@@ -75,6 +76,7 @@ On an unlisted firmware, those four rows appear greyed out with the stock file M
 - **`modemboost`**: Removes `prune_ca_combos*`/`cap_prune*`, clears `/mdb/` `plmn2cacombos_*.mdb` and `plmn2features*.mdb` (unlocking 3GPP Rel-16, EN-DC, DL 1024QAM, ROHC, and UDC), sets `lte_feature_enable*=0xFF` and `lte_feature_disable*=0x00`, disables PRx-only search (`srch_prx_only_thresh`), enables `nr5g_full_voice_support`, appends active SIM MCCs to `sa_plmn_permit_list*` and `ss_vonr_allowed_list*`, and sets `evs_channel_aware_receive=2` in `imsservice` shared prefs. Leaves RF calibration and SAR `Plimit` untouched.
 - **`nocpthrot`**: Creates `/data/data/com.sec.android.sdhms/sdhms_cp_low_mode_disable` and `sdhms_lte_fallback_disable` and restarts `com.sec.android.sdhms` (verifies `dev.sdhms.mstc_disable=1`).
 - **`txboost`**: Patches `/nv/item_files/mcs/lmtsmgr/sar/rtsar/rtsar_config` (`STX2` zlib + Protobuf) using `rtsarpatch`, raising only `DSI0` (non-head) mid/high-band LTE (`120..168`) and NR5G (`182..226`) `Plimit` entries below `23.0 dBm` to `23.0 dBm` (3GPP Class 3 ceiling). Leaves `DSI1` (head), `DSI127` (fallback), low bands, GSM/WCDMA, and Wi-Fi/BT untouched. Auto-refreshes after firmware updates.
+- **`roccet`**: Loads a CO-RE eBPF `struct_ops` port of Linux 7.4 `net/ipv4/tcp_roccet.c` (`LAUNCH` slow start, `ORBITER` RTT + ACK-rate congestion avoidance, 5 s min-RTT probing, 100% CA pacing, and ECN drain) pinned at `/sys/fs/bpf/s25tweaks_roccet` via bundled `roccetctl` (no kernel module or background daemon). Sets `net.core.default_qdisc=fq` (re-applying `fq` to active `rmnet_ipa*`, `rmnet_data*`, and `wlan*` queues via `tc`) and `net.ipv4.tcp_congestion_control=roccet`, saving the original values for rollback.
 
 ### System
 - **`hideksu`**: Bind-mounts a patched `services.jar` (ART `speed-profile` compiled and cached with `dex2oat64`) that hides `me.weishu.kernelsu`, plus runs the native `hidemnt` daemon to detach module mounts inside user-installed apps' mount namespaces.
@@ -111,7 +113,7 @@ nix build --accept-flake-config .#module
 ```
 
 Other outputs:
-- `nix build .#native-tools` - static `aarch64-musl` helpers (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `sqlite3`, `zstd`)
+- `nix build .#native-tools` - static `aarch64-musl` helpers (`hidemnt`, `omcdec`, `efstool`, `rtsarpatch`, `roccetctl`, `sqlite3`, `zstd`)
 - `nix build .#fusdl` - standalone Go FUS Smart 2.0 firmware downloader (`tools/fusdl.go`)
 - `nix build --accept-flake-config .#payload-S938BXXUDDZJB` - single firmware payload set
 - `nix build .#checks.x86_64-linux.repo-check` - shell/Python syntax, LF endings, version, and WebUI/script tweak parity
