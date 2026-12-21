@@ -26,5 +26,12 @@ if [ -n "$picks" ]; then
   [ -f "$V/autostart" ] && ui_print "- Apply at boot is on"
 fi
 
-ui_print "- Next: reboot, then open KernelSU > Modules > S25 Ultra Tweaks"
-ui_print "  and tap the WebUI icon to choose and apply tweaks."
+export MODULE_HOT_INSTALL_REQUEST=true
+
+if [ "${KSU_HAS_HOT_INSTALL:-}" = true ]; then
+  ui_print "- Hot install requested (no reboot needed); open KernelSU > Modules >"
+  ui_print "  S25 Ultra Tweaks and tap the WebUI icon to choose and apply tweaks."
+else
+  ui_print "- Next: reboot, then open KernelSU > Modules > S25 Ultra Tweaks"
+  ui_print "  and tap the WebUI icon to choose and apply tweaks."
+fi
