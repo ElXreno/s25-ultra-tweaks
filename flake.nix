@@ -97,6 +97,11 @@
             -I${pkgs.linuxHeaders}/include \
             -c roccet.bpf.c -o roccet.bpf.o
           bpftool gen skeleton roccet.bpf.o > roccet.skel.h
+          clang -O2 -g -target bpf -D__TARGET_ARCH_arm64 \
+            -I${pkgs.libbpf}/include \
+            -I${pkgs.linuxHeaders}/include \
+            -c roccet_probe.bpf.c -o roccet_probe.bpf.o
+          bpftool gen skeleton roccet_probe.bpf.o > roccet_probe.skel.h
           $CC -O2 -static -s -Wall -Wextra \
             -I${crossMusl.libbpf}/include \
             -o roccetctl roccetctl.c \
