@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/ElXreno/s25-ultra-tweaks/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### Features
+
+* add lteprio tweak for LTE band scan priority ([828093c](https://github.com/ElXreno/s25-ultra-tweaks/commit/828093cf92e2d6c665ef78aa2281f94bbb19f2d0))
+* request KernelSU hot install in customize.sh ([7fd39d3](https://github.com/ElXreno/s25-ultra-tweaks/commit/7fd39d3b5dd9b3f925f7ceac6e8ed1fb30fa8da9))
+
+
+### Bug Fixes
+
+* co-locate roccet struct_ops trampoline in RKP-tracked PMD ([b2ba8fb](https://github.com/ElXreno/s25-ultra-tweaks/commit/b2ba8fbc90b92933364b773e12496f2105583899))
+
 ## [0.2.0](https://github.com/ElXreno/s25-ultra-tweaks/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
